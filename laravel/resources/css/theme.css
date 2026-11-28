@@ -1,0 +1,112 @@
+/* Burgundy and cream palette shared by both themes. */
+html[data-theme] {
+    --color-purple-200: #fcfbf4;
+    --color-purple-300: #dfd8d1;
+    --color-purple-400: #ac938f;
+    --color-purple-500: #713f46;
+    --color-purple-600: #4f0713;
+    --color-purple-900: #4f0713;
+    --color-indigo-400: #b5a09a;
+    --color-indigo-500: #713f46;
+    --color-indigo-600: #4f0713;
+    --color-cyan-100: #fcfbf4;
+    --color-cyan-200: #eee9df;
+    --color-cyan-300: #d8d0c6;
+    --color-cyan-400: #ac938f;
+    --color-neon-purple: #4f0713;
+    --color-neon-blue: #713f46;
+}
+
+html[data-theme="dark"] body {
+    background: #1f1f1f;
+    color: #f7edf2;
+}
+
+.theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    padding: .55rem .8rem;
+    border: 1px solid #866a68;
+    border-radius: 9999px;
+    background: rgba(53, 3, 15, .12);
+    color: #fcfbf4;
+    font: 600 .7rem system-ui, sans-serif;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.theme-toggle:hover { background: rgba(53, 3, 15, .25); }
+.theme-toggle:focus-visible { outline: 3px solid #896766; outline-offset: 3px; }
+
+html[data-theme="light"] { color-scheme: light; }
+html[data-theme="light"] body {
+    background: #fcfbf4;
+    color: #382a32;
+}
+html[data-theme="light"] .theme-toggle { color: #4f0713; background: #fcfbf4; }
+html[data-theme="light"] header > div,
+html[data-theme="light"] footer { background: #fcfbf4; }
+html[data-theme="light"] :is(article, section, aside, details, .modal-content, .search-suggestions)[class*="bg-"] {
+    background: #fffefa !important;
+    border-color: #ded8ce !important;
+    box-shadow: 0 12px 32px rgba(91, 48, 70, .08);
+    color: #382a32;
+}
+html[data-theme="light"] :is([class*="bg-black/"], [class*="bg-slate-950/"], [class*="bg-white/5"], [class*="bg-white/10"]):not(button):not(a) {
+    background-color: rgba(255, 254, 250, .92);
+    border-color: #ded8ce;
+}
+html[data-theme="light"] :is(.text-white, [class*="text-white/"], .text-gray-100, .text-gray-200, .text-gray-300, .text-gray-400, .text-cyan-50, .text-cyan-100, .text-cyan-200, .text-purple-300, .text-purple-400) {
+    color: #49343f;
+}
+html[data-theme="light"] :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+    background-color: #fffefa !important;
+    color: #382a32 !important;
+    border-color: #c9bcb7 !important;
+}
+html[data-theme="light"] input::placeholder, html[data-theme="light"] textarea::placeholder { color: #8b7580; }
+html[data-theme="light"] :is(button, a)[class*="bg-purple-600"],
+html[data-theme="light"] :is(button, a)[class*="bg-linear-"] { color: #fff !important; }
+
+/* Product tiles stay burgundy in both themes; light lettering preserves contrast. */
+html[data-theme] .product-tile {
+    background: #4f0713 !important;
+    border-color: #6a3c43 !important;
+    box-shadow: none !important;
+    color: #fcfbf4;
+}
+html[data-theme] .product-tile :is(h3, p, .text-white\/80, .font-semibold) {
+    color: #fcfbf4 !important;
+}
+html[data-theme] .product-tile .product-tile-price {
+    background: #fcfbf4 !important;
+    color: #4f0713 !important;
+    box-shadow: none !important;
+}
+html[data-theme] .product-tile .product-tile-price span { color: #4f0713 !important; }
+html[data-theme] .product-tile > div.bg-white { background: #fff !important; }
+html[data-theme] .product-tile a {
+    background: #4f0713 !important;
+    color: #fcfbf4 !important;
+    border: 1px solid #fcfbf4;
+    box-shadow: none !important;
+}
+html[data-theme] .product-tile a:hover { background: #5b1c2a !important; }
+html[data-theme] :is(button, a)[class*="bg-purple-600"],
+html[data-theme] :is(button, a)[class*="bg-linear-to-r"][class*="from-indigo"] {
+    background: #4f0713 !important;
+    color: #fcfbf4 !important;
+    box-shadow: none;
+}
+html[data-theme] :is(button, a)[class*="bg-purple-600"]:hover,
+html[data-theme] :is(button, a)[class*="bg-linear-to-r"][class*="from-indigo"]:hover { background: #5b1c2a !important; }
+@media (max-width: 640px) {
+    .theme-toggle [data-theme-label] { display: none; }
+    .theme-toggle { padding: .5rem .7rem; }
+}
+
+html[data-theme="light"] header nav a { color: #4f0713 !important; }
+html[data-theme="dark"] header nav a { color: #fcfbf4; }
+
+html[data-theme="light"] :is(#polecane, #promocje, #kategorie, #produkty) h2 { color: #4f0713 !important; }
+html[data-theme="dark"] :is(#polecane, #promocje, #kategorie, #produkty) h2 { color: #fcfbf4 !important; }

@@ -1,0 +1,7 @@
+pgadmin-data/
+.env
+laravel/.bash_history
+psysh_history
+manual_update_check.json
+pgadmin4.db
+laravel-storage-production/
