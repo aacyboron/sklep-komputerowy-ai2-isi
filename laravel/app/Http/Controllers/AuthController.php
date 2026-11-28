@@ -74,6 +74,15 @@ class AuthController extends Controller
                 ->withInput($request->only('email'));
         }
 
+        if ($user->totp_enabled_at) {
+            $request->session()->regenerate();
+            $request->session()->put('totp_login', [
+                'user_id' => $user->id,
+                'expires_at' => time() + 300,
+                'fingerprint' => $user->passwordTokenFingerprint(),
+            ]);
+            return redirect()->route('totp.challenge');
+        }
         RateLimiter::clear($throttleKey);
         Auth::login($user);
         $request->session()->regenerate();
@@ -82,6 +91,34 @@ class AuthController extends Controller
             ->with('success', 'Zalogowano pomyślnie!');
     }
 
+    public function twoFactorForm(Request $request): View|RedirectResponse
+    {
+        $pending = $request->session()->get('totp_login');
+        if (!is_array($pending) || (int) ($pending['expires_at'] ?? 0) < time()) {
+            $request->session()->forget('totp_login');
+            return redirect()->route('log_in')->withErrors(['code' => 'Sesja weryfikacji wygasła. Zaloguj się ponownie.']);
+        }
+        return view('auth.totp-challenge');
+    }
+
+    public function twoFactorVerify(Request $request, \App\Services\TotpService $totp): RedirectResponse
+    {
+        $data = $request->validate(['code' => ['required', 'digits:6']]);
+        $pending = $request->session()->get('totp_login');
+        $user = is_array($pending) ? User::find($pending['user_id'] ?? null) : null;
+        if (!$user || (int) ($pending['expires_at'] ?? 0) < time()
+            || !is_string($pending['fingerprint'] ?? null)
+            || !hash_equals($user->passwordTokenFingerprint(), $pending['fingerprint'])
+            || $this->blockedAccountMessage($user) !== null) {
+            $request->session()->forget('totp_login');
+            return redirect()->route('log_in')->withErrors(['code' => 'Sesja weryfikacji wygasła. Zaloguj się ponownie.']);
+        }
+        if (!$totp->verifyUser($user, $data['code'])) return back()->withErrors(['code' => 'Nieprawidłowy kod.']);
+        $request->session()->forget('totp_login');
+        Auth::login($user);
+        $request->session()->regenerate();
+        return redirect('/')->with('success', 'Zalogowano pomyślnie!');
+    }
     public function register(Request $request): RedirectResponse
     {
         $email = $request->input('email');

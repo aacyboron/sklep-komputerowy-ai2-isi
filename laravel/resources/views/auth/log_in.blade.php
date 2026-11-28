@@ -29,6 +29,10 @@
             </div>
         @endif
 
+        @if (session('status'))
+            <p class="mb-4 rounded-xl border border-emerald-500/40 p-4" role="status">{{ session('status') }}</p>
+        @endif
+
         <form class="w-full flex flex-col gap-6 -ml-30" action="{{ route('log_in') }}" method="POST">
             @csrf
 
@@ -76,6 +80,7 @@
 
             </div>
         </form>
+        <a href="{{ route('password.request') }}" class="mt-6 underline">Nie pamiętasz hasła?</a>
 
     </div>
 </div>

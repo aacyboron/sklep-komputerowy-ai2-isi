@@ -1,0 +1,510 @@
+openapi: 3.0.3
+info:
+  title: Techblef API
+  version: 0.1.0
+  description: >-
+    Dokumentacja aktualnie dostępnych operacji API. Pozostałe funkcje sklepu będą dodawane osobno.
+servers:
+  - url: /api
+paths:
+  /login:
+    post:
+      summary: Zaloguj się i pobierz token JWT
+      tags: [Uwierzytelnianie]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, format: password }
+                totp_code: { type: string, pattern: '^[0-9]{6}$', description: 'Kod wymagany po włączeniu TOTP; lokalnie symulacja - dowolne 6 cyfr' }
+      responses:
+        '200': { description: Token dostępu i czas ważności w sekundach }
+        '401': { description: Nieprawidłowy e-mail lub hasło }
+        '403': { description: Konto zablokowane }
+        '422': { description: Nieprawidłowe dane }
+        '429': { description: Zbyt wiele prób }
+  /me:
+    get:
+      summary: Dane zalogowanego użytkownika
+      tags: [Uwierzytelnianie]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Dane konta }
+        '401': { description: Brak lub błędny token }
+        '403': { description: Konto zablokowane }
+  /logout:
+    post:
+      summary: Wyloguj i unieważnij token
+      tags: [Uwierzytelnianie]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Token unieważniony }
+        '401': { description: Brak lub błędny token }
+  /status:
+    get:
+      summary: Sprawdź stan API
+      tags: [System]
+      responses:
+        '200':
+          description: API odpowiada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+                  message: { type: string, example: REST API działa }
+  /orders:
+    get:
+      summary: Lista dostępnych zamówień
+      description: Użytkownik widzi własne zamówienia, administrator wszystkie. Wymaga tokenu JWT.
+      tags: [Zamówienia]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 12 } }
+      responses:
+        '200': { description: Stronicowana lista zamówień }
+        '401': { description: Brak logowania }
+        '422': { description: Nieprawidłowe parametry }
+  /orders/{order}:
+    get:
+      summary: Szczegóły dostępnego zamówienia i pozycje
+      description: Użytkownik może odczytać tylko swoje zamówienie, administrator dowolne.
+      tags: [Zamówienia]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: order, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Dane zamówienia i jego pozycje }
+        '401': { description: Brak logowania }
+        '404': { description: Zamówienie nie istnieje lub nie jest dostępne }
+  /users:
+    get:
+      summary: Lista użytkowników dla administratora
+      tags: [Użytkownicy]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: search, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 12 } }
+      responses:
+        '200': { description: Stronicowana lista użytkowników }
+        '401': { description: Brak logowania }
+        '403': { description: Brak uprawnień administratora }
+        '422': { description: Nieprawidłowe parametry }
+    post:
+      summary: Dodaj użytkownika jako administrator
+      description: Wymaga tokenu JWT administratora. Nowe konto jest kontem zwykłego użytkownika.
+      tags: [Użytkownicy]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, first_name, last_name, password]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                first_name: { type: string, minLength: 2, maxLength: 100 }
+                last_name: { type: string, minLength: 2, maxLength: 100 }
+                phone: { type: string, nullable: true, maxLength: 20 }
+                password: { type: string, format: password, minLength: 8, maxLength: 255 }
+      responses:
+        '201': { description: Użytkownik utworzony }
+        '401': { description: Brak logowania }
+        '403': { description: Brak uprawnień administratora }
+        '422': { description: Błędne dane }
+  /users/{user}:
+    parameters:
+      - { name: user, in: path, required: true, schema: { type: integer } }
+    get:
+      summary: Szczegóły użytkownika dla administratora
+      tags: [Użytkownicy]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Dane użytkownika bez hasła }
+        '401': { description: Brak logowania }
+        '403': { description: Brak uprawnień administratora }
+        '404': { description: Użytkownik nie istnieje }
+    patch:
+      summary: Edytuj zwykłego użytkownika jako administrator
+      tags: [Użytkownicy]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                first_name: { type: string, minLength: 2, maxLength: 100 }
+                last_name: { type: string, minLength: 2, maxLength: 100 }
+                phone: { type: string, nullable: true, maxLength: 20 }
+      responses:
+        '200': { description: Dane użytkownika zmienione }
+        '401': { description: Brak logowania }
+        '403': { description: Brak uprawnień lub konto administratora }
+        '404': { description: Użytkownik nie istnieje }
+        '422': { description: Błędne dane }
+    delete:
+      summary: Usuń zwykłego użytkownika jako administrator
+      tags: [Użytkownicy]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Użytkownik usunięty }
+        '401': { description: Brak logowania }
+        '403': { description: Brak uprawnień lub konto administratora }
+        '404': { description: Użytkownik nie istnieje }
+        '409': { description: Użytkownik ma zamówienia lub opinie }
+  /products:
+    get:
+      summary: Lista produktów
+      description: Obsługuje wyszukiwanie, filtrowanie, sortowanie i paginację.
+      tags: [Produkty]
+      parameters:
+        - { name: search, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: category_id, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: brand_id, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: min_price, in: query, schema: { type: number, minimum: 0 } }
+        - { name: max_price, in: query, schema: { type: number, minimum: 0 } }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [newest, price_asc, price_desc, name_asc, rating_desc, stock_desc] }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 12 } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: Stronicowana lista produktów
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Product' }
+                  current_page: { type: integer }
+                  last_page: { type: integer }
+                  per_page: { type: integer }
+                  total: { type: integer }
+        '422': { description: Nieprawidłowe parametry }
+    post:
+      summary: Dodaj produkt jako administrator
+      description: Wymaga tokenu JWT administratora.
+      tags: [Produkty]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductWrite' }
+      responses:
+        '201': { description: Produkt utworzony }
+        '401': { description: Brak logowania }
+        '403': { description: Brak uprawnień administratora }
+        '422': { description: Błędne dane }
+  /products/{product}:
+    get:
+      summary: Szczegóły produktu
+      tags: [Produkty]
+      parameters:
+        - { name: product, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Produkt z atrybutami
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Product' }
+        '404': { description: Produkt nie istnieje }
+    patch:
+      summary: Edytuj produkt jako administrator
+      tags: [Produkty]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: product, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, minLength: 3, maxLength: 255 }
+                category_id: { type: integer }
+                brand_id: { type: integer }
+                base_price: { type: number, minimum: 0 }
+                promo_price: { type: number, minimum: 0, nullable: true }
+                stock_quantity: { type: integer, minimum: 0 }
+                power_draw_w: { type: integer, minimum: 0, nullable: true }
+      responses:
+        '200': { description: Produkt zmieniony }
+        '401': { description: Brak logowania }
+        '403': { description: Brak uprawnień administratora }
+        '404': { description: Produkt nie istnieje }
+        '422': { description: Błędne dane }
+    delete:
+      summary: Archiwizuj produkt jako administrator
+      tags: [Produkty]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: product, in: path, required: true, schema: { type: integer } }
+      responses:
+        '204': { description: Produkt zarchiwizowany }
+        '401': { description: Brak logowania }
+        '403': { description: Brak uprawnień administratora }
+        '404': { description: Produkt nie istnieje }
+  /products/{product}/image:
+    post:
+      summary: Prześlij zdjęcie produktu jako administrator
+      description: Wymaga tokenu JWT administratora. Dozwolone pliki JPG, PNG i WEBP do 4 MB.
+      tags: [Produkty]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: product, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image]
+              properties:
+                image: { type: string, format: binary }
+      responses:
+        '200': { description: Zdjęcie zapisane }
+        '401': { description: Brak logowania }
+        '403': { description: Brak uprawnień administratora }
+        '404': { description: Produkt nie istnieje }
+        '422': { description: Nieprawidłowy plik }
+  /products/{product}/comments:
+    parameters:
+      - { name: product, in: path, required: true, schema: { type: integer }, description: Identyfikator produktu }
+    get:
+      summary: Lista komentarzy produktu
+      tags: [Komentarze]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 12 } }
+      responses:
+        '200':
+          description: Stronicowane komentarze
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Comment' } }
+                  current_page: { type: integer }
+                  last_page: { type: integer }
+                  per_page: { type: integer }
+                  total: { type: integer }
+        '404': { description: Produkt nie istnieje }
+        '422': { description: Nieprawidłowe parametry }
+    post:
+      summary: Dodaj opinię do produktu
+      description: Wymaga tokenu JWT zalogowanego użytkownika. Jedna opinia na użytkownika i produkt.
+      tags: [Komentarze]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CommentCreate' }
+      responses:
+        '201': { description: Dodano opinię }
+        '401': { description: Użytkownik niezalogowany }
+        '404': { description: Produkt nie istnieje }
+        '409': { description: Opinia użytkownika już istnieje }
+        '422': { description: Nieprawidłowe dane }
+  /products/{product}/comments/{comment}:
+    parameters:
+      - { name: product, in: path, required: true, schema: { type: integer } }
+      - { name: comment, in: path, required: true, schema: { type: integer } }
+    get:
+      summary: Pokaż komentarz wskazanego produktu
+      tags: [Komentarze]
+      responses:
+        '200':
+          description: Komentarz
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Comment' }
+        '404': { description: Produkt lub komentarz nie istnieje }
+    patch:
+      summary: Edytuj własną opinię
+      description: Wymaga tokenu JWT zalogowanego użytkownika.
+      tags: [Komentarze]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                rating: { type: integer, minimum: 1, maximum: 5 }
+                comment: { type: string, maxLength: 2000, nullable: true }
+      responses:
+        '200': { description: Opinia zmieniona }
+        '401': { description: Użytkownik niezalogowany }
+        '403': { description: Opinia należy do innego użytkownika }
+        '404': { description: Produkt lub komentarz nie istnieje }
+        '422': { description: Nieprawidłowe dane }
+    delete:
+      summary: Usuń opinię
+      description: Autor lub administrator może usunąć opinię. Wymaga tokenu JWT.
+      tags: [Komentarze]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Opinia usunięta }
+        '401': { description: Użytkownik niezalogowany }
+        '403': { description: Brak uprawnień }
+        '404': { description: Produkt lub komentarz nie istnieje }
+  /categories:
+    get:
+      summary: Lista kategorii
+      tags: [Kategorie]
+      responses:
+        '200':
+          description: Lista kategorii
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Category' }
+  /categories/{category}:
+    get:
+      summary: Szczegóły kategorii i jej atrybuty
+      tags: [Kategorie]
+      parameters:
+        - { name: category, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Kategoria
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Category' }
+        '404': { description: Kategoria nie istnieje }
+  /brands:
+    get:
+      summary: Lista marek
+      tags: [Marki]
+      responses:
+        '200':
+          description: Lista marek
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/NamedCount' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Comment:
+      type: object
+      properties:
+        id: { type: integer }
+        product_id: { type: integer }
+        user_id: { type: integer }
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: string, nullable: true }
+        created_at: { type: string, nullable: true }
+    CommentCreate:
+      type: object
+      required: [rating]
+      properties:
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: string, maxLength: 2000, nullable: true }
+    NamedCount:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        products_count: { type: integer }
+    Category:
+      allOf:
+        - { $ref: '#/components/schemas/NamedCount' }
+        - type: object
+          properties:
+            attributes:
+              type: array
+              items:
+                type: object
+                properties:
+                  id: { type: integer }
+                  name: { type: string, nullable: true }
+                  is_required: { type: boolean }
+                  values:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: integer }
+                        value: { type: string }
+    ProductWrite:
+      type: object
+      required: [name, category_id, brand_id, base_price]
+      properties:
+        name: { type: string, minLength: 3, maxLength: 255 }
+        category_id: { type: integer }
+        brand_id: { type: integer }
+        base_price: { type: number, minimum: 0 }
+        promo_price: { type: number, minimum: 0, nullable: true }
+        stock_quantity: { type: integer, minimum: 0 }
+        power_draw_w: { type: integer, minimum: 0, nullable: true }
+    Product:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        base_price: { type: number }
+        promo_price: { type: number, nullable: true }
+        price: { type: number }
+        stock_quantity: { type: integer }
+        power_draw_w: { type: integer, nullable: true }
+        image_url: { type: string, nullable: true }
+        rating_avg: { type: number, nullable: true }
+        brand: { $ref: '#/components/schemas/NameAndId' }
+        category: { $ref: '#/components/schemas/NameAndId' }
+        attributes:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              name: { type: string, nullable: true }
+              value: { type: string, nullable: true }
+    NameAndId:
+      type: object
+      nullable: true
+      properties:
+        id: { type: integer }
+        name: { type: string }

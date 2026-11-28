@@ -1,5 +1,7 @@
 <?php
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\TotpController;
+use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\StartowaController;
 use App\Http\Controllers\ProductPageController;
 use App\Http\Controllers\WyszukajWitrynaController;
@@ -10,6 +12,11 @@ use Illuminate\Http\Request;
 use App\Http\Controllers\AdminController;
 use App\Livewire\Admin\ProductForm;
 
+// Interaktywna dokumentacja korzysta z kopii specyfikacji dołączonej do obrazu aplikacji.
+Route::get('/api-docs', fn () => view('api-docs'))->name('api.docs');
+Route::get('/api-docs/openapi.yaml', fn () => response()->file(resource_path('dokumentacjaAPI.yaml'), [
+    'Content-Type' => 'application/yaml; charset=UTF-8',
+]))->name('api.docs.spec');
         //Strona startowa
     Route::get('/', [StartowaController::class, 'startowa'])->middleware('throttle:120,1')->name('home');
     Route::post('/statystyki/wyswietlenie', [StartowaController::class, 'recordPageView'])
@@ -64,6 +71,12 @@ use App\Livewire\Admin\ProductForm;
 
      // Logowanie / Rejestracja
     Route::middleware('guest')->group(function () {
+        Route::get('/forgot-password', [PasswordResetController::class, 'requestForm'])->name('password.request');
+        Route::post('/forgot-password', [PasswordResetController::class, 'sendLink'])->middleware('throttle:5,1')->name('password.email');
+        Route::get('/reset-password/{token}', [PasswordResetController::class, 'resetForm'])->name('password.reset');
+        Route::post('/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:5,1')->name('password.update');
+        Route::get('/logowanie/kod', [AuthController::class, 'twoFactorForm'])->name('totp.challenge');
+        Route::post('/logowanie/kod', [AuthController::class, 'twoFactorVerify'])->middleware('throttle:5,1')->name('totp.verify');
         Route::get('/log_in', [AuthController::class, 'showLoginForm'])->name('log_in');
         Route::post('/log_in', [AuthController::class, 'login'])->middleware('throttle:5,1');
 
@@ -75,6 +88,10 @@ use App\Livewire\Admin\ProductForm;
 
     // Profil
     Route::middleware(['auth'])->group(function () {
+        Route::get('/profil/totp', [TotpController::class, 'show'])->name('totp.settings');
+        Route::post('/profil/totp/start', [TotpController::class, 'start'])->middleware('throttle:5,1')->name('totp.start');
+        Route::post('/profil/totp/confirm', [TotpController::class, 'confirm'])->middleware('throttle:5,1')->name('totp.confirm');
+        Route::post('/profil/totp/disable', [TotpController::class, 'disable'])->middleware('throttle:5,1')->name('totp.disable');
         Route::get('/profil', [ProfileController::class, 'index'])->name('profil');
         Route::post('/profil', [ProfileController::class, 'update'])->middleware('throttle:10,1')->name('profil.update');
         });

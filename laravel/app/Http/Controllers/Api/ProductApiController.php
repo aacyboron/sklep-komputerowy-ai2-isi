@@ -73,6 +73,68 @@ class ProductApiController extends Controller
         ]);
     }
 
+    public function store(Request $request): JsonResponse
+    {
+        if (!$request->user()) return response()->json(['message' => 'Zaloguj się.'], 401);
+        if (!(bool) $request->user()->is_Admin) return response()->json(['message' => 'Brak uprawnień administratora.'], 403);
+
+        $data = $request->validate($this->writeRules());
+        if (isset($data['promo_price']) && $data['promo_price'] >= $data['base_price']) return response()->json(['message' => 'Cena promocyjna musi być niższa od ceny podstawowej.'], 422);
+        $product = Product::create($data);
+        $product->load(['brand:id,name', 'category:id,name'])->loadAvg('reviews', 'rating');
+        return response()->json(['data' => $this->formatProduct($product)], 201);
+    }
+
+    public function update(Request $request, Product $product): JsonResponse
+    {
+        if (!$request->user()) return response()->json(['message' => 'Zaloguj się.'], 401);
+        if (!(bool) $request->user()->is_Admin) return response()->json(['message' => 'Brak uprawnień administratora.'], 403);
+
+        $data = $request->validate($this->writeRules(true));
+        if (!$data) return response()->json(['message' => 'Podaj dane do zmiany.'], 422);
+        $basePrice = $data['base_price'] ?? $product->base_price;
+        $promoPrice = array_key_exists('promo_price', $data) ? $data['promo_price'] : $product->promo_price;
+        if ($promoPrice !== null && $promoPrice >= $basePrice) return response()->json(['message' => 'Cena promocyjna musi być niższa od ceny podstawowej.'], 422);
+        $product->update($data);
+        $product->load(['brand:id,name', 'category:id,name'])->loadAvg('reviews', 'rating');
+        return response()->json(['data' => $this->formatProduct($product)]);
+    }
+
+    public function destroy(Request $request, Product $product): JsonResponse
+    {
+        if (!$request->user()) return response()->json(['message' => 'Zaloguj się.'], 401);
+        if (!(bool) $request->user()->is_Admin) return response()->json(['message' => 'Brak uprawnień administratora.'], 403);
+
+        $product->update(['isarchival' => true, 'archivaldate' => now()]);
+        return response()->json(null, 204);
+    }
+
+    public function uploadImage(Request $request, Product $product): JsonResponse
+    {
+        if (!$request->user()) return response()->json(['message' => 'Zaloguj się.'], 401);
+        if (!(bool) $request->user()->is_Admin) return response()->json(['message' => 'Brak uprawnień administratora.'], 403);
+        $data = $request->validate(['image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096']]);
+        $file = $data['image'];
+        $directory = public_path('images/products/api');
+        \Illuminate\Support\Facades\File::ensureDirectoryExists($directory);
+        $filename = \Illuminate\Support\Str::uuid()->toString() . '.' . $file->extension();
+        $file->move($directory, $filename);
+        $product->update(['image_url' => 'products/api/' . $filename]);
+        return response()->json(['data' => ['product_id' => $product->id, 'image_url' => $product->image_url]]);
+    }
+    private function writeRules(bool $partial = false): array
+    {
+        $required = $partial ? 'sometimes' : 'required';
+        return [
+            'name' => [$required, 'required', 'string', 'min:3', 'max:255'],
+            'category_id' => [$required, 'required', 'integer', 'exists:categories,id'],
+            'brand_id' => [$required, 'required', 'integer', 'exists:brands,id'],
+            'base_price' => [$required, 'required', 'numeric', 'min:0', 'max:99999999'],
+            'promo_price' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:99999999'],
+            'stock_quantity' => ['sometimes', 'integer', 'min:0', 'max:999999999'],
+            'power_draw_w' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100000'],
+        ];
+    }
     private function formatProduct(Product $product, bool $withAttributes = false): array
     {
         $promoPrice = $product->promo_price && $product->promo_price < $product->base_price

@@ -2,13 +2,41 @@
 
 @section('content')
 @php
-    $panelClass = 'relative overflow-hidden rounded-[2rem] border border-[rgba(123,213,255,0.14)] bg-[linear-gradient(145deg,rgba(82,101,115,0.88),rgba(20,59,86,0.92)_44%,rgba(30,37,82,0.96)_100%)] shadow-[0_24px_60px_rgba(5,9,29,0.45),inset_0_1px_0_rgba(255,255,255,0.06)]';
+    $panelClass = 'product-detail-panel relative overflow-hidden rounded-[2rem] border border-[rgba(123,213,255,0.14)] bg-[linear-gradient(145deg,rgba(82,101,115,0.88),rgba(20,59,86,0.92)_44%,rgba(30,37,82,0.96)_100%)] shadow-[0_24px_60px_rgba(5,9,29,0.45),inset_0_1px_0_rgba(255,255,255,0.06)]';
     $panelGlowClass = 'after:pointer-events-none after:absolute after:bottom-[-40%] after:right-[-12%] after:h-[18rem] after:w-[18rem] after:rounded-full after:bg-[radial-gradient(circle,rgba(154,96,255,0.28),transparent_68%)] max-lg:after:h-56 max-lg:after:w-56';
     $panelCardClass = $panelClass . ' ' . $panelGlowClass;
     $buttonClass = 'w-60 py-3 bg-linear-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold rounded-full transition';
 @endphp
 
 <style>
+    /* Product detail palette, kept local to this page. */
+    html[data-theme] .product-detail-page { color: #fcfbf4; }
+    html[data-theme] .product-detail-panel {
+        background: #34262a !important;
+        border: 1px solid #604148 !important;
+        box-shadow: none !important;
+        color: #fcfbf4 !important;
+    }
+    html[data-theme] .product-detail-panel::after { display: none; }
+    html[data-theme] .product-detail-panel :is(h2, dt, dd, p, span) { color: #fcfbf4; }
+    html[data-theme] .product-detail-panel h2 { color: #f0dfcf !important; }
+    html[data-theme] .product-detail-panel [data-spec-list] > div { border-color: #73545a; }
+    html[data-theme] .product-detail-panel [data-review-prev],
+    html[data-theme] .product-detail-panel [data-review-next] { color: #e3cdbf; }
+    html[data-theme] .product-detail-panel textarea { background: #211a1c; color: #fcfbf4; border-color: #90777b; }
+    html[data-theme="light"] .product-detail-page { color: #4f0713; }
+    html[data-theme="light"] .product-detail-panel {
+        background: #fffefa !important;
+        border-color: #e2d8cb !important;
+        color: #35272a !important;
+    }
+    html[data-theme="light"] .product-detail-panel :is(h2, dt, dd, p, span) { color: #35272a !important; }
+    html[data-theme="light"] .product-detail-panel h2 { color: #4f0713 !important; }
+    html[data-theme="light"] .product-detail-panel [data-spec-list] > div { border-color: #e5ddd4; }
+    html[data-theme="light"] .product-detail-panel [data-review-prev],
+    html[data-theme="light"] .product-detail-panel [data-review-next] { color: #4f0713; }
+    html[data-theme] .product-detail-panel button[type="submit"] { color: #fcfbf4 !important; }
+    html[data-theme] .product-detail-panel .bg-white { background: #fff !important; }
     .segmented-star__arm {
         fill: rgb(calc(243 * var(--arm-fill)), calc(255 * var(--arm-fill)), 0);
         stroke: rgba(6, 8, 14, 1);
@@ -19,7 +47,7 @@
 </style>
 
 @if (!$product)
-    <section class="mx-auto flex w-full max-w-6xl flex-col gap-6 text-[#f2f4ff] max-md:text-[14px]">
+    <section class="product-detail-page mx-auto flex w-full max-w-6xl flex-col gap-6 text-[#f2f4ff] max-md:text-[14px]">
         <article class="{{ $panelCardClass }} p-6 text-center md:p-8">
             <h1 class="text-2xl md:text-[2rem]">Nie znaleziono produktu</h1>
             <p class="mt-4 text-white/80">Wybrany produkt jest niedostępny lub nie istnieje.</p>
@@ -27,7 +55,7 @@
     </section>
 @else
     <section
-        class="mx-auto flex w-full max-w-6xl flex-col gap-6 text-[#f2f4ff] max-md:text-[14px]"
+        class="product-detail-page mx-auto flex w-full max-w-6xl flex-col gap-6 text-[#f2f4ff] max-md:text-[14px]"
         data-review-widget
         data-reviews="{{ \Illuminate\Support\Js::encode($reviews) }}"
     >

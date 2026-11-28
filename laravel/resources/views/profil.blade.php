@@ -47,6 +47,7 @@
         </div>
     @endif
 
+    <a href="{{ route('totp.settings') }}" class="inline-flex rounded-full border border-purple-500/50 px-5 py-3 font-bold transition hover:bg-purple-500/20">Ustawienia weryfikacji dwuetapowej (TOTP)</a>
     <div class="grid gap-8 xl:grid-cols-[360px_minmax(0,1fr)] items-start">
         <section class="rounded-[2rem] border border-cyan-300/30 bg-[linear-gradient(160deg,rgba(255,255,255,0.18),rgba(72,187,255,0.18),rgba(110,52,255,0.18))] p-6 shadow-[0_0_45px_rgba(80,180,255,0.12)]">
             <div class="mb-6 flex items-center justify-between gap-4">
