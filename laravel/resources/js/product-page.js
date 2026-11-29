@@ -94,8 +94,8 @@ document.addEventListener('DOMContentLoaded', () => {
         ratingStars.forEach((star, index) => {
             const active = index < rating;
             star.innerHTML = active ? '&#9733;' : '&#9734;';
-            star.classList.toggle('text-yellow-400', active);
-            star.classList.toggle('text-white/45', !active);
+            star.classList.toggle('is-selected', active);
+            star.setAttribute('aria-pressed', String(active));
         });
 
         if (reviewSubmit) {

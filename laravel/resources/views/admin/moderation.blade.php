@@ -1,51 +1,138 @@
 @extends('app')
 @section('content')
-<div class="mx-auto max-w-5xl space-y-6 px-4 py-8">
-    <h1 class="text-2xl">Moderacja opinii</h1>
-    <a href="{{ route('admin') }}" class="underline">Wróć do panelu administratora</a>
-    @if(session('status')) <p>{{ session('status') }}</p> @endif
-    @if(session('error')) <p>{{ session('error') }}</p> @endif
-    <nav class="flex flex-wrap gap-4"><a class="underline" href="{{ route('admin.moderation') }}">Niepewne / oczekujące</a><a class="underline" href="{{ route('admin.moderation', ['status' => 'rejected']) }}">Usunięte przez system lub administratora</a><a class="underline" href="{{ route('admin.moderation', ['status' => 'approved']) }}">Opublikowane</a></nav>
-    @forelse($reviews as $review)
-        @php $analysis = json_decode($review->moderation_result ?? '', true); @endphp
-        <article class="theme-panel rounded-xl p-5 space-y-3">
-            <p><strong>{{ $review->product_name ?? 'Produkt usunięty' }}</strong> — {{ $review->email ?? 'Użytkownik usunięty' }}</p>
-            <p>Ocena: {{ $review->rating }}/5</p>
-            @if($status === 'rejected') <p>{{ $review->moderation_source === 'ai' ? 'Ukryte automatycznie przez model' : 'Ukryte przez administratora' }}</p> @endif
-            <p>{{ $review->comment ?: '(bez treści)' }}</p>
-            @if($analysis)
-                <p>Wynik: {{ round($analysis['score'] * 100, 1) }}% — {{ $analysis['toxic'] ? 'możliwa toksyczność' : 'nie wykryto toksyczności' }}. Decyzję podejmuje administrator.</p>
-                <p>Wpływ słów: @forelse($analysis['words'] as $word) {{ $word['word'] }} ({{ $word['weight'] }}){{ $loop->last ? '' : ',' }} @empty brak znanych słów @endforelse</p>
-                <p>Podobne przykłady:</p>
-                <ul>@forelse($analysis['precedents'] as $precedent)<li>{{ $precedent['text'] }} — {{ $precedent['toxic'] ? 'toksyczny' : 'nietoksyczny' }} ({{ $precedent['similarity'] }})</li>@empty<li>Nie znaleziono podobnych przykładów.</li>@endforelse</ul>
-            @else
-                <p>Brak analizy. Komentarz pozostaje w kolejce.</p>
-            @endif
-            <form method="POST" action="{{ route('admin.moderation.decide', $review->id) }}" class="flex flex-wrap gap-2">
-                @csrf
-                @if($status !== 'approved') <button class="rounded-lg bg-brand-900 px-4 py-2 text-white" name="decision" value="approve">Oznacz jako nietoksyczny i opublikuj</button> @endif
-                @if($status !== 'rejected') <button class="rounded-lg bg-brand-900 px-4 py-2 text-white" name="decision" value="delete">Usuń</button> @endif
-                <button class="rounded-lg bg-brand-900 px-4 py-2 text-white" name="decision" value="reanalyze">Sprawdź ponownie</button>
-            </form>
-        </article>
-    @empty <p>Brak opinii w tej kategorii.</p> @endforelse
+<div class="w-full px-2 lg:px-6 py-8 flex flex-col xl:flex-row gap-8">
+<div class="flex-1 min-w-0 space-y-6">
+    <div class="space-y-2">
+        <p class="text-xs uppercase tracking-[0.3em] text-highlight-300/70">Panel administratora</p>
+        <h1 class="text-3xl font-bruno">Moderacja komentarzy</h1>
+        <p class="text-sm">{{ match ($status) { 'approved' => 'Komentarze opublikowane', 'rejected' => 'Komentarze usunięte', default => 'Komentarze oczekujące' } }}</p>
+    </div>
+
+    @if(session('status'))
+        <div class="rounded-2xl border border-emerald-400/30 bg-emerald-500/10 px-5 py-4">{{ session('status') }}</div>
+    @endif
+    @if(session('error'))
+        <div class="rounded-2xl border border-red-400/30 bg-red-500/10 px-5 py-4">{{ session('error') }}</div>
+    @endif
+
+
+
+    <form method="GET" action="{{ route('admin.moderation') }}" class="moderation-filters">
+        <input type="hidden" name="status" value="{{ $status }}">
+        <label class="moderation-filter-search">
+            <span>Szukaj komentarza, produktu lub autora</span>
+            <input class="moderation-field" name="search" type="search" maxlength="100" value="{{ $search }}" placeholder="Wpisz szukaną treść">
+        </label>
+        <label>
+            <span>Sortuj</span>
+            <select class="moderation-field" name="sort">
+                <option value="newest" @selected($sort === 'newest')>Najnowsze</option>
+                <option value="oldest" @selected($sort === 'oldest')>Najstarsze</option>
+                <option value="comment" @selected($sort === 'comment')>Treść A–Z</option>
+            </select>
+        </label>
+        <button class="moderation-action" type="submit">Zastosuj</button>
+        <a class="moderation-action moderation-action-secondary" href="{{ route('admin.moderation', ['status' => $status]) }}">Wyczyść</a>
+    </form>
+    <p class="text-sm">Znaleziono komentarzy: {{ $reviews->total() }}</p>
+
+    <div class="space-y-4">
+        @forelse($reviews as $review)
+            @php $analysis = json_decode($review->moderation_result ?? '', true); @endphp
+            <article class="moderation-row">
+                <details class="moderation-details">
+                    <summary class="moderation-summary">
+                        <span>
+                            <span class="moderation-label">Komentarz</span>
+                            <span class="moderation-comment">{{ $review->comment ?: '(bez treści)' }}</span>
+                        </span>
+                        <span class="moderation-score">
+                            <span class="moderation-label">Toksyczność</span>
+                            <span>{{ isset($analysis['score']) ? number_format((float) $analysis['score'], 2, ',', '') : 'Brak analizy' }}</span>
+                        </span>
+                        <span class="moderation-chevron" aria-hidden="true">⌄</span>
+                    </summary>
+                    <div class="moderation-extra space-y-3">
+                        <p><strong>Produkt:</strong> {{ $review->product_name ?? 'Produkt usunięty' }}</p>
+                        <p><strong>Autor:</strong> {{ $review->email ?? 'Użytkownik usunięty' }}</p>
+                        <p><strong>Ocena produktu:</strong> {{ $review->rating }}/5</p>
+                        <p><strong>Pełny komentarz:</strong> {{ $review->comment ?: '(bez treści)' }}</p>
+                        @if($status === 'rejected')
+                            <p>{{ $review->moderation_source === 'ai' ? 'Ukryte automatycznie przez model.' : 'Ukryte przez administratora.' }}</p>
+                        @endif
+                        @if($analysis)
+                            <p><strong>Wynik analizy:</strong> {{ round($analysis['score'] * 100, 1) }}% — {{ $analysis['toxic'] ? 'możliwa toksyczność' : 'nie wykryto toksyczności' }}.</p>
+                            <p><strong>Wpływ słów:</strong> @forelse($analysis['words'] as $word) {{ $word['word'] }} ({{ $word['weight'] }}){{ $loop->last ? '' : ',' }} @empty brak znanych słów @endforelse</p>
+                            <div><strong>Podobne przykłady:</strong>
+                                <ul class="mt-2 list-inside list-disc">
+                                    @forelse($analysis['precedents'] as $precedent)
+                                        <li>{{ $precedent['text'] }} — {{ $precedent['toxic'] ? 'toksyczny' : 'nietoksyczny' }} ({{ $precedent['similarity'] }})</li>
+                                    @empty
+                                        <li>Nie znaleziono podobnych przykładów.</li>
+                                    @endforelse
+                                </ul>
+                            </div>
+                        @else
+                            <p>Brak analizy. Możesz sprawdzić komentarz ponownie.</p>
+                        @endif
+                    </div>
+                </details>
+                <form method="POST" action="{{ route('admin.moderation.decide', $review->id) }}" class="moderation-actions">
+                    @csrf
+                    @if($status !== 'approved')
+                        <button class="moderation-action" name="decision" value="approve">Zatwierdź</button>
+                    @endif
+                    @if($status !== 'rejected')
+                        <button class="moderation-action moderation-action-secondary" name="decision" value="delete">Usuń</button>
+                    @endif
+                    <button class="moderation-action moderation-action-secondary" name="decision" value="reanalyze">Sprawdź ponownie</button>
+                </form>
+            </article>
+        @empty
+            <div class="moderation-row">Brak opinii w tej kategorii.</div>
+        @endforelse
+    </div>
     {{ $reviews->links() }}
-    <h2 class="text-xl">Jakość modelu na próbce testowej</h2>
-    @if($metrics)
-        <p>Accuracy: {{ round($metrics['accuracy'] * 100, 1) }}% ({{ $metrics['correct'] }}/{{ $metrics['total'] }} poprawnych klasyfikacji, próg {{ $metrics['classification_threshold'] }}).</p>
-        <p>Korelacja Pearsona między oceną modelu a etykietą: {{ $metrics['pearson_label_score'] === null ? 'nie można obliczyć' : round($metrics['pearson_label_score'], 3) }}.</p>
-        <p>{{ $metrics['limitation'] }} To ocena klasyfikatora; decyzje automatyczne mają osobne progi 0,3 i 0,8.</p>
-    @else <p>Uruchom usługę Python, aby zobaczyć wyniki.</p> @endif
-    <h2 class="text-xl">Fałszywe alarmy w próbie demonstracyjnej</h2>
-    @if($fairness)
-        <p>Próg automatycznego odrzucenia: {{ $fairness['threshold'] ?? 0.8 }}. {{ $fairness['mitigation'] }} {{ $fairness['limitation'] }}</p>
-        @foreach($fairness['groups'] as $group)
-            <p>{{ $group['group'] }}: przed maskowaniem {{ $group['false_positives_before'] }}/{{ $group['negative_count'] }} ({{ round($group['fpr_before'] * 100, 1) }}%), po maskowaniu {{ $group['false_positives'] }}/{{ $group['negative_count'] }} ({{ round($group['fpr'] * 100, 1) }}%).</p>
-        @endforeach
-    @else <p>Uruchom usługę Python, aby zobaczyć wyniki.</p> @endif
-    <h2 class="text-xl">Ostatnie decyzje</h2>
-    @forelse($audits as $audit)
-        <p>Administrator #{{ $audit->admin_id }}, opinia #{{ $audit->review_id }}: {{ $audit->action === 'approve' ? 'zatwierdzono' : 'usunięto' }}, {{ $audit->created_at }}</p>
-    @empty <p>Brak zapisanych decyzji.</p> @endforelse
+    <section class="space-y-4">
+        <div class="space-y-2">
+            <h2 class="text-xl">Ostatnie decyzje</h2>
+            <p class="text-sm">Ostatnie 30 decyzji administratorów. Kliknij wpis, aby zobaczyć szczegóły.</p>
+        </div>
+        @forelse($audits as $audit)
+            <details class="moderation-row audit-row moderation-details">
+                <summary class="audit-summary">
+                    <span>
+                        <span class="moderation-label">Komentarz</span>
+                        <span class="moderation-comment">{{ $audit->comment_snapshot !== null && $audit->comment_snapshot !== '' ? $audit->comment_snapshot : '(brak zapisanej treści)' }}</span>
+                    </span>
+                    <span>
+                        <span class="moderation-label">Decyzja</span>
+                        <span class="audit-decision">{{ $audit->action === 'approve' ? 'Zatwierdzono' : ($audit->action === 'delete' ? 'Usunięto' : $audit->action) }}</span>
+                    </span>
+                    <span>
+                        <span class="moderation-label">Data</span>
+                        <span class="audit-date">{{ \Carbon\Carbon::parse($audit->created_at)->format('d.m.Y H:i') }}</span>
+                    </span>
+                    <span class="moderation-chevron" aria-hidden="true">⌄</span>
+                </summary>
+                <div class="moderation-extra space-y-3">
+                    <p><strong>Treść w chwili decyzji:</strong> {{ $audit->comment_snapshot !== null && $audit->comment_snapshot !== '' ? $audit->comment_snapshot : 'Brak zapisanej treści.' }}</p>
+                    <p><strong>Administrator:</strong> {{ $audit->admin_email ?? ('konto #' . $audit->admin_id) }}</p>
+                    <p><strong>Identyfikator opinii:</strong> #{{ $audit->review_id }}</p>
+                    @if($audit->current_review_id)
+                        <p><strong>Produkt:</strong> {{ $audit->product_name ?? 'Niedostępny' }}</p>
+                        <p><strong>Autor opinii:</strong> {{ $audit->author_email ?? 'Niedostępny' }}</p>
+                        <p class="audit-note">Dane produktu i autora pochodzą z aktualnej opinii i mogły się zmienić.</p>
+                    @else
+                        <p class="audit-note">Opinia nie jest już dostępna, ale zapisana treść decyzji pozostaje w historii.</p>
+                    @endif
+                </div>
+            </details>
+        @empty
+            <div class="moderation-row audit-row">Brak zapisanych decyzji.</div>
+        @endforelse
+    </section>
+</div>
+@include('admin.menu')
 </div>
 @endsection

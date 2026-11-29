@@ -22,6 +22,11 @@ class ProductPageController extends Controller
         $topSpecs = [];
         $rating = 0.0;
         $ratingColorSegments = array_fill(0, 5, 0);
+        $reviewFilters = $request->validate([
+            'review_search' => ['nullable', 'string', 'max:100'],
+            'review_rating' => ['nullable', 'integer', 'between:1,5'],
+            'review_sort' => ['nullable', 'in:newest,oldest,rating_high,rating_low'],
+        ]);
 
         if ($id !== null) {
             $product = Product::query()
@@ -68,10 +73,23 @@ class ProductPageController extends Controller
             } else {
                 $reviewQuery->where('r.moderation_status', 'approved');
             }
-            $reviews = $reviewQuery->orderByDesc('r.created_at')
-                ->get(['r.id', 'r.user_id', 'r.moderation_status', 'r.rating as stars',
-                    'r.comment as content', 'u.first_name', 'u.last_name'])
-                ->map(function ($review) use ($request) {
+            $reviewSearch = trim($reviewFilters['review_search'] ?? '');
+            if ($reviewSearch !== '') {
+                $reviewQuery->whereRaw('LOWER(r.comment) LIKE ?', ['%' . mb_strtolower($reviewSearch) . '%']);
+            }
+            if (!empty($reviewFilters['review_rating'])) {
+                $reviewQuery->where('r.rating', $reviewFilters['review_rating']);
+            }
+            match ($reviewFilters['review_sort'] ?? 'newest') {
+                'oldest' => $reviewQuery->orderBy('r.created_at')->orderBy('r.id'),
+                'rating_high' => $reviewQuery->orderByDesc('r.rating')->orderByDesc('r.id'),
+                'rating_low' => $reviewQuery->orderBy('r.rating')->orderByDesc('r.id'),
+                default => $reviewQuery->orderByDesc('r.created_at')->orderByDesc('r.id'),
+            };
+            $reviews = $reviewQuery->paginate(8, ['r.id', 'r.user_id', 'r.moderation_status', 'r.rating as stars',
+                    'r.comment as content', 'u.first_name', 'u.last_name'], 'opinie')
+                ->withQueryString()->fragment('opinie')
+                ->through(function ($review) use ($request) {
                     $author = trim(collect([$review->first_name, $review->last_name])->filter()->implode(' '));
                     return [
                         'id' => (int) $review->id,
@@ -81,9 +99,10 @@ class ProductPageController extends Controller
                         'status' => $review->moderation_status,
                         'own' => $request->user() && (int) $request->user()->id === (int) $review->user_id,
                     ];
-                })->values();
+                });
 
-            $rating = round((float) $reviews->where('status', 'approved')->avg('stars'), 2);
+            $rating = round((float) DB::table('reviews')->where('product_id', $product->id)
+                ->where('moderation_status', 'approved')->avg('rating'), 2);
             $ratingColorSegments = $this->buildRatingSegments($rating);
 
             $topSpecs = array_values(array_filter([
@@ -136,6 +155,7 @@ class ProductPageController extends Controller
             'product' => $product,
             'specs' => $specs,
             'reviews' => $reviews,
+            'reviewFilters' => $reviewFilters,
             'editingReview' => $editingReview,
             'topSpecs' => $topSpecs,
             'rating' => $rating,

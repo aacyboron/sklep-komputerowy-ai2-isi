@@ -32,8 +32,23 @@ class CommentApiController extends Controller
 
     public function index(Request $request, Product $product): JsonResponse
     {
-        $data = $request->validate(['per_page' => ['nullable', 'integer', 'min:1', 'max:50']]);
-        $reviews = $this->comments($product)->where('moderation_status', 'approved')->orderByDesc('id')->paginate($data['per_page'] ?? 12)->withQueryString();
+        $data = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'rating' => ['nullable', 'integer', 'between:1,5'],
+            'sort' => ['nullable', 'in:newest,oldest,rating_high,rating_low'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
+        ]);
+        $query = $this->comments($product)->where('moderation_status', 'approved');
+        $search = trim($data['search'] ?? '');
+        if ($search !== '') $query->whereRaw('LOWER(comment) LIKE ?', ['%' . mb_strtolower($search) . '%']);
+        if (!empty($data['rating'])) $query->where('rating', $data['rating']);
+        match ($data['sort'] ?? 'newest') {
+            'oldest' => $query->orderBy('created_at')->orderBy('id'),
+            'rating_high' => $query->orderByDesc('rating')->orderByDesc('id'),
+            'rating_low' => $query->orderBy('rating')->orderByDesc('id'),
+            default => $query->orderByDesc('created_at')->orderByDesc('id'),
+        };
+        $reviews = $query->paginate($data['per_page'] ?? 12)->withQueryString();
         return response()->json($reviews->through(fn ($review) => $this->format($review)));
     }
 

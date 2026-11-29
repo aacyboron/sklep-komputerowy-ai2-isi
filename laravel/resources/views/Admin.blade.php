@@ -19,7 +19,6 @@
         <div class="flex flex-col gap-3">
             <p class="text-sm uppercase tracking-[0.35em] text-highlight-300/80">Panel administratora</p>
             <h1 class="text-3xl lg:text-4xl text-white font-bruno">Centrum zarządzania sklepem</h1>
-            <a href="{{ route('admin.moderation') }}" class="underline">Moderacja opinii</a>
             <p class="text-sm lg:text-base text-gray-300 max-w-3xl">
                 Podgląd najważniejszych danych sklepu i użytkowników w jednym miejscu.
             </p>
@@ -565,24 +564,7 @@
         @endif
     </div>
 
-    <aside class="w-full xl:w-[260px] xl:sticky xl:top-8 self-start bg-black/40 backdrop-blur-xl border border-white/10 rounded-3xl p-6 shadow-xl">
-        <h2 class="text-white text-xl mb-6 font-bruno">Menu</h2>
-        <div class="flex flex-col gap-3 text-sm uppercase tracking-[0.25em] text-brand-300">
-            <a href="{{ route('admin') }}#sklep" class="rounded-xl border border-transparent px-3 py-2 hover:text-white hover:border-white/10 hover:bg-white/5 transition">Sklep</a>
-            <a href="{{ route('admin') }}#konta" class="rounded-xl border border-transparent px-3 py-2 hover:text-white hover:border-white/10 hover:bg-white/5 transition">Konta</a>
-            <a href="{{ route('admin') }}#statystyki" class="rounded-xl border border-transparent px-3 py-2 hover:text-white hover:border-white/10 hover:bg-white/5 transition">Statystyki</a>
-            <a href="{{ route('admin') }}#wykresy" class="rounded-xl border border-transparent px-3 py-2 hover:text-white hover:border-white/10 hover:bg-white/5 transition">Wykresy</a>
-            <a href="{{ route('admin') }}#stany-magazynowe" class="rounded-xl border border-transparent px-3 py-2 hover:text-white hover:border-white/10 hover:bg-white/5 transition">Stany</a>
-            <a href="{{ route('admin') }}#uzytkownicy" class="rounded-xl border border-transparent px-3 py-2 hover:text-white hover:border-white/10 hover:bg-white/5 transition">Użytkownicy</a>
-            <a href="{{ route('admin') }}#zarzadzanie" class="rounded-xl border border-transparent px-3 py-2 hover:text-white hover:border-white/10 hover:bg-white/5 transition">Zarzadzanie</a>
-            <hr class="border-white/10 my-2">
-           <a href="{{ route('admin', ['action' => 'add-product']) }}"
-                class="flex items-center gap-3 p-3 rounded-xl hover:bg-white/10 transition">
-                <i class="fa-solid fa-plus text-highlight-400"></i>
-                <span>Dodaj produkt</span>
-            </a>
-        </div>
-    </aside>
+    @include('admin.menu')
 </div>
 
 <div id="admin-confirm-modal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/70 px-4 backdrop-blur-sm" aria-hidden="true">

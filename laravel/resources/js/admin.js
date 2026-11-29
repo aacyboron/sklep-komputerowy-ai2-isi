@@ -215,3 +215,44 @@ document.addEventListener('DOMContentLoaded', () => {
         renderModelChart(firstButton.dataset.categoryId, firstButton.dataset.categoryName || 'Wybrana kategoria');
     }
 });
+
+
+document.addEventListener('DOMContentLoaded', () => {
+    const menu = document.querySelector('[data-admin-sections]');
+    if (!menu) return;
+
+    const items = Array.from(menu.querySelectorAll('[data-admin-section]'))
+        .map(link => ({ link, section: document.getElementById(new URL(link.href).hash.slice(1)) }))
+        .filter(item => item.section);
+    if (!items.length) return;
+
+    const setActive = (active) => {
+        items.forEach(item => {
+            if (item === active) item.link.setAttribute('aria-current', 'location');
+            else item.link.removeAttribute('aria-current');
+        });
+    };
+
+    const updateActive = () => {
+        let active = items[0];
+        for (const item of items) {
+            if (item.section.getBoundingClientRect().top <= 180) active = item;
+        }
+        const pageHeight = document.documentElement.scrollHeight;
+        if (pageHeight > window.innerHeight + 2 && window.scrollY + window.innerHeight >= pageHeight - 2) {
+            active = items[items.length - 1];
+        }
+        setActive(active);
+    };
+
+    items.forEach(item => item.link.addEventListener('click', () => setActive(item)));
+    let ticking = false;
+    window.addEventListener('scroll', () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => { updateActive(); ticking = false; });
+    }, { passive: true });
+    window.addEventListener('hashchange', updateActive);
+    window.addEventListener('load', updateActive);
+    updateActive();
+});

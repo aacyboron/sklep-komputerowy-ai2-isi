@@ -169,16 +169,43 @@
             </div>
         </article>
 
-        <article class="{{ $panelCardClass }} p-4 md:p-5 space-y-4">
+        <form method="GET" action="{{ route('products.show', $product->id) }}#opinie" class="moderation-filters">
+            <label class="moderation-filter-search">
+                <span>Szukaj w opiniach</span>
+                <input class="moderation-field" type="search" name="review_search" maxlength="100" value="{{ $reviewFilters['review_search'] ?? '' }}" placeholder="Treść opinii">
+            </label>
+            <label>
+                <span>Ocena</span>
+                <select class="moderation-field" name="review_rating">
+                    <option value="">Wszystkie</option>
+                    @for($stars = 1; $stars <= 5; $stars++)
+                        <option value="{{ $stars }}" @selected((int) ($reviewFilters['review_rating'] ?? 0) === $stars)>{{ $stars }}/5</option>
+                    @endfor
+                </select>
+            </label>
+            <label>
+                <span>Sortuj</span>
+                <select class="moderation-field" name="review_sort">
+                    <option value="newest" @selected(($reviewFilters['review_sort'] ?? 'newest') === 'newest')>Najnowsze</option>
+                    <option value="oldest" @selected(($reviewFilters['review_sort'] ?? '') === 'oldest')>Najstarsze</option>
+                    <option value="rating_high" @selected(($reviewFilters['review_sort'] ?? '') === 'rating_high')>Najwyższa ocena</option>
+                    <option value="rating_low" @selected(($reviewFilters['review_sort'] ?? '') === 'rating_low')>Najniższa ocena</option>
+                </select>
+            </label>
+            <button class="moderation-action" type="submit">Zastosuj</button>
+            <a class="moderation-action moderation-action-secondary" href="{{ route('products.show', $product->id) }}#opinie">Wyczyść</a>
+        </form>
+
+        <article id="opinie" class="{{ $panelCardClass }} p-4 md:p-5 space-y-4">
             @forelse ($reviews as $review)
                 <div class="rounded-xl border border-white/25 p-4 space-y-3">
                     <div class="flex flex-wrap justify-between gap-2">
-                        <p>{{ $review['author'] }} @if($review['own']) (Twoja opinia) @endif</p>
-                        <span aria-label="Ocena {{ $review['stars'] }} na 5">{{ str_repeat('★', $review['stars']) }}{{ str_repeat('☆', 5 - $review['stars']) }}</span>
+                        <p>{{ $review['author'] }}</p>
+                        <span class="review-stars" aria-label="Ocena {{ $review['stars'] }} na 5"><span class="review-stars-filled" aria-hidden="true">{{ str_repeat('★', $review['stars']) }}</span><span class="review-stars-empty" aria-hidden="true">{{ str_repeat('☆', 5 - $review['stars']) }}</span></span>
                     </div>
                     <p>{{ $review['content'] }}</p>
                     @if ($review['status'] === 'pending')
-                        <p>Opinia oczekuje na decyzję administratora i jest widoczna tylko dla Ciebie.</p>
+                        <p class="review-pending">Opinia oczekuje na decyzję administratora i jest widoczna tylko dla Ciebie.</p>
                     @endif
                     @if ($review['own'])
                         <div class="flex flex-wrap gap-3">
@@ -191,9 +218,10 @@
                     @endif
                 </div>
             @empty
-                <div class="text-center text-white/75">Brak opinii dla tego produktu.</div>
+                <div class="text-center text-white/75">Brak opinii pasujących do wybranych kryteriów.</div>
             @endforelse
         </article>
+        {{ $reviews->links() }}
 
         <article id="formularz-opinii" class="{{ $panelCardClass }} p-4 md:p-5">
             @if (auth()->check())

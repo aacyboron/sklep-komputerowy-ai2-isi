@@ -14,10 +14,29 @@ class ModerationApiController extends Controller
         abort_unless((bool) $request->user()->is_Admin, 403);
         $data = $request->validate([
             'status' => ['nullable', 'in:pending,approved,rejected'],
+            'search' => ['nullable', 'string', 'max:100'],
+            'sort' => ['nullable', 'in:newest,oldest,comment'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
         ]);
-        $reviews = DB::table('reviews')->where('moderation_status', $data['status'] ?? 'pending')
-            ->orderByDesc('id')->paginate($data['per_page'] ?? 15)->withQueryString();
+        $query = DB::table('reviews as r')
+            ->leftJoin('users as u', 'u.id', '=', 'r.user_id')
+            ->leftJoin('products as p', 'p.id', '=', 'r.product_id')
+            ->where('r.moderation_status', $data['status'] ?? 'pending');
+        $search = trim($data['search'] ?? '');
+        if ($search !== '') {
+            $pattern = '%' . mb_strtolower($search) . '%';
+            $query->where(function ($query) use ($pattern) {
+                $query->whereRaw('LOWER(r.comment) LIKE ?', [$pattern])
+                    ->orWhereRaw('LOWER(p.name) LIKE ?', [$pattern])
+                    ->orWhereRaw('LOWER(u.email) LIKE ?', [$pattern]);
+            });
+        }
+        match ($data['sort'] ?? 'newest') {
+            'oldest' => $query->orderBy('r.created_at')->orderBy('r.id'),
+            'comment' => $query->orderBy('r.comment')->orderByDesc('r.id'),
+            default => $query->orderByDesc('r.created_at')->orderByDesc('r.id'),
+        };
+        $reviews = $query->select('r.*')->paginate($data['per_page'] ?? 15)->withQueryString();
         return response()->json($reviews->through(function ($review) {
             $review->moderation_result = json_decode($review->moderation_result ?? '', true);
             return $review;

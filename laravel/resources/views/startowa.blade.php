@@ -298,35 +298,8 @@
             @endforeach
         </div>
 
-        <div class="mt-12 flex justify-center items-center gap-3 font-bruno">
-            @if (!$all_products->onFirstPage())
-                <a href="{{ $all_products->previousPageUrl() }}#produkty"
-                   class="text-brand-500 text-2xl hover:scale-110 transition hover:drop-shadow-[0_0_10px_rgba(168,85,247,0.7)]">
-                    &#9664;
-                </a>
-            @endif
-
-            <div class="flex gap-2">
-                @foreach ($all_products->getUrlRange(
-                    max(1, $all_products->currentPage() - 2),
-                    min($all_products->lastPage(), $all_products->currentPage() + 2)
-                ) as $page => $url)
-                    <a href="{{ $url }}#produkty"
-                       class="w-10 h-10 flex items-center justify-center rounded-full border text-sm transition-all duration-300
-                       {{ $page == $all_products->currentPage()
-                            ? 'bg-brand-600 border-brand-400 text-white shadow-[0_0_12px_rgba(168,85,247,0.8)] scale-110'
-                            : 'border-white/10 text-gray-400 hover:bg-brand-600 hover:text-white hover:scale-110 hover:shadow-[0_0_10px_rgba(168,85,247,0.6)]' }}">
-                        {{ $page }}
-                    </a>
-                @endforeach
-            </div>
-
-            @if ($all_products->hasMorePages())
-                <a href="{{ $all_products->nextPageUrl() }}#produkty"
-                   class="text-brand-500 text-2xl hover:scale-110 transition hover:drop-shadow-[0_0_10px_rgba(168,85,247,0.7)]">
-                    &#9654;
-                </a>
-            @endif
+        <div class="mt-12">
+            {{ $all_products->fragment('produkty')->links() }}
         </div>
     </div>
 </div>

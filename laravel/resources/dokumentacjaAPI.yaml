@@ -294,6 +294,9 @@ paths:
       summary: Lista zatwierdzonych komentarzy produktu
       tags: [Komentarze]
       parameters:
+        - { name: search, in: query, schema: { type: string, maxLength: 100 }, description: Wyszukiwanie w treści komentarza }
+        - { name: rating, in: query, schema: { type: integer, minimum: 1, maximum: 5 } }
+        - { name: sort, in: query, schema: { type: string, enum: [newest, oldest, rating_high, rating_low], default: newest } }
         - { name: page, in: query, schema: { type: integer, minimum: 1 } }
         - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 12 } }
       responses:
@@ -394,6 +397,8 @@ paths:
       security: [{ bearerAuth: [] }]
       parameters:
         - { name: status, in: query, schema: { type: string, enum: [pending, approved, rejected], default: pending } }
+        - { name: search, in: query, schema: { type: string, maxLength: 100 }, description: Treść komentarza, nazwa produktu lub e-mail autora }
+        - { name: sort, in: query, schema: { type: string, enum: [newest, oldest, comment], default: newest } }
         - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 50 } }
         - { name: page, in: query, schema: { type: integer, minimum: 1 } }
       responses:
