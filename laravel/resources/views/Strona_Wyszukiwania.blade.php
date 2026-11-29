@@ -4,18 +4,18 @@
 @php
     $selectedBrands = collect($selectedBrands ?? request('brands', []))->map(fn ($id) => (int) $id)->all();
     $selectedAttrs = $selectedAttrs ?? request('attrs', []);
-    $buttonClass = 'w-60 py-3 bg-linear-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold rounded-full transition';
+    $buttonClass = 'w-60 py-3 bg-linear-to-r from-brand-secondary-600 to-brand-600 hover:from-brand-secondary-500 hover:to-brand-500 text-white font-bold rounded-full transition';
 @endphp
 
 <div class="w-full px-4 lg:px-8 py-6">
     <section class="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-white/10 pb-6 mb-6">
-        <p class="text-xs uppercase tracking-widest text-purple-300 font-bruno">
+        <p class="text-xs uppercase tracking-widest text-brand-300 font-bruno">
             Wyniki wyszukiwania
         </p>
 
         <h1 class="text-3xl font-bold">
             Fraza:
-            <span class="text-purple-400">"{{ $search }}"</span>
+            <span class="text-brand-400">"{{ $search }}"</span>
         </h1>
     </section>
 
@@ -28,9 +28,9 @@
             {{-- polecane --}}
             <div id="polecane" class="w-full py-6 relative">
                 <div class="flex items-center gap-4 mb-8">
-                    <div class="h-px grow bg-linear-to-r from-neon-blue/50 to-transparent"></div>
+                    <div class="h-px grow bg-linear-to-r from-accent/50 to-transparent"></div>
                     <h2 class="text-xl font-bruno text-white uppercase italic">Polecane Produkty</h2>
-                    <div class="h-px grow bg-linear-to-l from-neon-blue/50 to-transparent"></div>
+                    <div class="h-px grow bg-linear-to-l from-accent/50 to-transparent"></div>
                 </div>
 
                 <div class="relative bg-black/20 px-16 py-4 rounded-xl border border-white/10">
@@ -50,12 +50,12 @@
                     </div>
 
                     <button id="recommended-prev" type="button" data-carousel="recommended" data-direction="-1"
-                            class="absolute left-4 top-1/2 -translate-y-1/2 text-neon-blue text-5xl opacity-0 pointer-events-none transition-all duration-300 hover:scale-110 hover:opacity-100 hover:drop-shadow-[0_0_10px_#22d3ee] active:scale-90">
+                            class="absolute left-4 top-1/2 -translate-y-1/2 text-accent text-5xl opacity-0 pointer-events-none transition-all duration-300 hover:scale-110 hover:opacity-100 hover:drop-shadow-[0_0_10px_#22d3ee] active:scale-90">
                         ◀
                     </button>
 
                     <button id="recommended-next" type="button" data-carousel="recommended" data-direction="1"
-                            class="absolute right-4 top-1/2 -translate-y-1/2 text-neon-blue text-5xl opacity-40 transition-all duration-300 hover:scale-110 hover:opacity-100 hover:drop-shadow-[0_0_10px_#22d3ee] active:scale-90">
+                            class="absolute right-4 top-1/2 -translate-y-1/2 text-accent text-5xl opacity-40 transition-all duration-300 hover:scale-110 hover:opacity-100 hover:drop-shadow-[0_0_10px_#22d3ee] active:scale-90">
                         ▶
                     </button>
                 </div>
@@ -137,8 +137,8 @@
 
                                     <a href="{{ route('products.show', $product->id) }}"
                                        class="order-2 mt-12 inline-flex justify-center px-5 py-2 w-[200px]
-                                              bg-linear-to-r from-indigo-600 to-purple-600
-                                              hover:from-indigo-500 hover:to-purple-500
+                                              bg-linear-to-r from-brand-secondary-600 to-brand-600
+                                              hover:from-brand-secondary-500 hover:to-brand-500
                                               text-white font-bold rounded-full transition">
                                         więcej informacji
                                     </a>
@@ -175,9 +175,9 @@
 
         {{-- PRAWA STRONA - FILTRY --}}
         <aside class="col-span-12 lg:col-span-3">
-            <div id="filter-panel" class="bg-black/40 p-5 rounded-2xl border border-white/10 backdrop-blur-xl sticky top-6 overflow-y-auto shadow-2xl shadow-purple-900/10">
+            <div id="filter-panel" class="bg-black/40 p-5 rounded-2xl border border-white/10 backdrop-blur-xl sticky top-6 overflow-y-auto shadow-2xl shadow-brand-900/10">
                 <div class="flex items-center justify-between gap-3 mb-6">
-                    <h2 class="text-purple-300 font-bruno text-sm uppercase tracking-widest italic">
+                    <h2 class="text-brand-300 font-bruno text-sm uppercase tracking-widest italic">
                         Filtry
                     </h2>
                     <span class="text-[10px] text-white/40 uppercase tracking-widest">
@@ -197,17 +197,17 @@
                         <div class="flex gap-2">
                             <input type="number" name="min_price" value="{{ request('min_price') }}"
                                    placeholder="Od"
-                                   class="w-full bg-black/30 border border-white/10 px-3 py-2 rounded-lg text-xs text-white focus:border-purple-400 focus:outline-none transition">
+                                   class="w-full bg-black/30 border border-white/10 px-3 py-2 rounded-lg text-xs text-white focus:border-brand-400 focus:outline-none transition">
 
                             <input type="number" name="max_price" value="{{ request('max_price') }}"
                                    placeholder="Do"
-                                   class="w-full bg-black/30 border border-white/10 px-3 py-2 rounded-lg text-xs text-white focus:border-purple-400 focus:outline-none transition">
+                                   class="w-full bg-black/30 border border-white/10 px-3 py-2 rounded-lg text-xs text-white focus:border-brand-400 focus:outline-none transition">
                         </div>
                     </div>
 
                     <button type="submit"
-                            class="w-full py-3 bg-linear-to-r from-indigo-600 to-purple-600
-                                   hover:from-indigo-500 hover:to-purple-500
+                            class="w-full py-3 bg-linear-to-r from-brand-secondary-600 to-brand-600
+                                   hover:from-brand-secondary-500 hover:to-brand-500
                                    text-white font-bold rounded-xl uppercase tracking-widest text-xs transition">
                         Filtruj
                     </button>
@@ -224,13 +224,13 @@
                                     @endphp
 
                                     <label class="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-xs transition cursor-pointer
-                                                  {{ $checked ? 'border-purple-400/70 bg-purple-500/15 text-white shadow-[0_0_14px_rgba(168,85,247,0.18)]' : 'border-white/10 bg-black/20 text-white/60 hover:border-purple-400/40 hover:bg-white/10 hover:text-white' }}">
+                                                  {{ $checked ? 'border-brand-400/70 bg-brand-500/15 text-white shadow-[0_0_14px_rgba(168,85,247,0.18)]' : 'border-white/10 bg-black/20 text-white/60 hover:border-brand-400/40 hover:bg-white/10 hover:text-white' }}">
                                         <span class="truncate">{{ $brand->name }}</span>
                                         <input type="checkbox"
                                                name="brands[]"
                                                value="{{ $brand->id }}"
                                                {{ $checked ? 'checked' : '' }}
-                                               class="h-4 w-4 rounded border-white/20 bg-black/40 text-purple-500 focus:ring-purple-500 focus:ring-offset-0">
+                                               class="h-4 w-4 rounded border-white/20 bg-black/40 text-brand-500 focus:ring-brand-500 focus:ring-offset-0">
                                     </label>
                                 @endforeach
                             </div>
@@ -253,13 +253,13 @@
                                         @endphp
 
                                         <label class="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-xs transition cursor-pointer
-                                                              {{ $checked ? 'border-cyan-400/70 bg-cyan-500/15 text-white shadow-[0_0_14px_rgba(34,211,238,0.14)]' : 'border-white/10 bg-black/20 text-white/60 hover:border-cyan-400/40 hover:bg-white/10 hover:text-white' }}">
+                                                              {{ $checked ? 'border-highlight-400/70 bg-highlight-500/15 text-white shadow-[0_0_14px_rgba(34,211,238,0.14)]' : 'border-white/10 bg-black/20 text-white/60 hover:border-highlight-400/40 hover:bg-white/10 hover:text-white' }}">
                                             <span class="truncate">{{ $attribute->formatValue($value->value) }}</span>
                                             <input type="checkbox"
                                                    name="attrs[{{ $attribute->id }}][]"
                                                    value="{{ $value->id }}"
                                                    {{ $checked ? 'checked' : '' }}
-                                                   class="h-4 w-4 rounded border-white/20 bg-black/40 text-cyan-500 focus:ring-cyan-500 focus:ring-offset-0">
+                                                   class="h-4 w-4 rounded border-white/20 bg-black/40 text-highlight-500 focus:ring-highlight-500 focus:ring-offset-0">
                                         </label>
                                     @endforeach
                                 </div>
@@ -269,7 +269,7 @@
 
                     {{-- RESET --}}
                     <a href="{{ route('wyszukaj', ['search' => $search]) }}"
-                       class="block text-center border border-purple-400/30 bg-purple-500/10 hover:bg-purple-500/20 py-3 rounded-xl text-xs uppercase tracking-widest transition">
+                       class="block text-center border border-brand-400/30 bg-brand-500/10 hover:bg-brand-500/20 py-3 rounded-xl text-xs uppercase tracking-widest transition">
                         Reset
                     </a>
                 </form>
@@ -294,7 +294,7 @@
             <button type="button" data-cart-modal-close class="px-6 py-2 bg-gray-700 hover:bg-gray-600 font-bold rounded-xl transition text-xs font-bruno uppercase">
                 Kontynuuj zakupy
             </button>
-            <a href="/koszyk" class="px-6 py-2 bg-purple-600 hover:bg-purple-500 font-bold rounded-xl transition text-xs font-bruno uppercase text-center">
+            <a href="/koszyk" class="px-6 py-2 bg-brand-600 hover:bg-brand-500 font-bold rounded-xl transition text-xs font-bruno uppercase text-center">
                 Przejdź do koszyka
             </a>
         </div>
@@ -302,7 +302,7 @@
         <hr class="border-white/10 mb-6">
 
         <div>
-            <h4 class="text-sm font-bruno text-purple-300 uppercase tracking-wider mb-4">
+            <h4 class="text-sm font-bruno text-brand-300 uppercase tracking-wider mb-4">
                 Polecamy również:
             </h4>
 

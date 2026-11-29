@@ -45,7 +45,7 @@
                     data-suggestions-url="{{ route('wyszukaj.suggestions') }}"
                     data-minimum-length="2"
                     data-request-delay="1000"
-                    class="w-full px-4 py-2 rounded-full bg-purple-900/40 border border-purple-500/40 text-white placeholder:text-white/40 focus:border-purple-400 outline-none"
+                    class="w-full px-4 py-2 rounded-full bg-brand-900/40 border border-brand-500/40 text-white placeholder:text-white/40 focus:border-brand-400 outline-none"
                 >
                 <div
                     id="site-search-suggestions"
@@ -56,7 +56,7 @@
             </div>
             <button
                 type="submit"
-                class="px-4 py-2 rounded-full bg-purple-600 hover:bg-purple-500 text-sm font-bold transition">
+                class="px-4 py-2 rounded-full bg-brand-600 hover:bg-brand-500 text-sm font-bold transition">
                 Szukaj
             </button>
         </form>
@@ -73,14 +73,14 @@
                 @auth
                     @if(Auth::user()->is_Admin)
                         <a href="{{ route('admin') }}"
-                           class="text-xl text-gray-400 hover:text-cyan-400 hover:drop-shadow-[0_0_8px_rgba(34,211,238,0.8)] transition-all"
+                           class="text-xl text-gray-400 hover:text-highlight-400 hover:drop-shadow-[0_0_8px_rgba(34,211,238,0.8)] transition-all"
                            title="Panel Administratora">
                            <i class="fa-solid fa-gear"></i>
                         </a>
                     @endif
                 @endauth
 
-                <a href="{{ route('cart.index') }}" class="text-xl text-gray-400 hover:text-purple-400 transition-all">
+                <a href="{{ route('cart.index') }}" class="text-xl text-gray-400 hover:text-brand-400 transition-all">
                     <i class="fa-solid fa-cart-shopping"></i>
                 </a>
             </div>
@@ -90,7 +90,7 @@
                 @auth
                     <div class="flex flex-col items-end">
                         <span class="text-[10px] uppercase tracking-[0.2em] text-gray-500 font-bold leading-none mb-1">Zalogowany</span>
-                        <a href="{{ route('profil') }}" class="text-sm font-bruno text-white leading-none hover:text-cyan-400 transition-colors">
+                        <a href="{{ route('profil') }}" class="text-sm font-bruno text-white leading-none hover:text-highlight-400 transition-colors">
                             {{ Auth::user()->first_name }}
                         </a>
                     </div>
@@ -103,8 +103,8 @@
                         </button>
                     </form>
                 @else
-                    <a href="/log_in" class="flex items-center gap-2 px-4 py-2 rounded-full border border-purple-500/30 bg-purple-500/10 hover:bg-purple-500/20 transition-all group">
-                        <i class="fa-solid fa-user text-xs text-purple-400"></i>
+                    <a href="/log_in" class="flex items-center gap-2 px-4 py-2 rounded-full border border-brand-500/30 bg-brand-500/10 hover:bg-brand-500/20 transition-all group">
+                        <i class="fa-solid fa-user text-xs text-brand-400"></i>
                         <span class="text-[11px] uppercase tracking-widest text-white font-bold">Logowanie</span>
                     </a>
                 @endauth
@@ -115,15 +115,15 @@
 
     <nav class="flex justify-center gap-10 py-4 text-xs uppercase tracking-widest border-b border-white/5">
 
-        <a href="{{ route('home') }}#polecane" class="hover:text-purple-400 transition">
+        <a href="{{ route('home') }}#polecane" class="hover:text-brand-400 transition">
             Polecane produkty
         </a>
 
-        <a href="{{ route('home') }}#promocje" class="hover:text-purple-400 transition">
+        <a href="{{ route('home') }}#promocje" class="hover:text-brand-400 transition">
             Oferty promocyjne
         </a>
 
-        <a href="{{ route('home') }}#kategorie" class="hover:text-purple-400 transition">
+        <a href="{{ route('home') }}#kategorie" class="hover:text-brand-400 transition">
             Kategorie
         </a>
 
@@ -134,7 +134,7 @@
     @yield('content')
 </main>
 
-<footer class="p-10 border-t border-cyan-400/20 bg-black/10">
+<footer class="p-10 border-t border-highlight-400/20 bg-black/10">
     <h2 class="font-bold text-lg mb-2">Informacje</h2>
     <p class="text-gray-400 font-bruno">E-mail: techblef@gmail.com</p>
     <p class="text-gray-400 font-bruno">Numer kontaktowy: +48 109247685</p>
@@ -142,9 +142,9 @@
     <a
         href="#polityka-cookies"
         data-cookie-open
-        class="mt-5 inline-flex items-center gap-2 rounded-full border border-cyan-400/25 bg-cyan-400/5 px-5 py-2 text-xs font-bold uppercase tracking-[0.22em] text-cyan-200 transition hover:border-cyan-300/60 hover:bg-cyan-400/10 hover:text-white"
+        class="mt-5 inline-flex items-center gap-2 rounded-full border border-highlight-400/25 bg-highlight-400/5 px-5 py-2 text-xs font-bold uppercase tracking-[0.22em] text-highlight-200 transition hover:border-highlight-300/60 hover:bg-highlight-400/10 hover:text-white"
     >
-        <i class="fa-solid fa-shield-halved text-cyan-300"></i>
+        <i class="fa-solid fa-shield-halved text-highlight-300"></i>
         Prywatność i cookies
     </a>
 </footer>
@@ -156,7 +156,7 @@
     aria-labelledby="cookie-notice-title"
 >
     <div class="w-full max-w-2xl rounded-3xl border border-white/10 bg-slate-950/95 p-6 shadow-[0_24px_70px_rgba(0,0,0,0.55)]">
-        <p class="text-[10px] uppercase tracking-[0.35em] text-cyan-300">Prywatność</p>
+        <p class="text-[10px] uppercase tracking-[0.35em] text-highlight-300">Prywatność</p>
         <h2 id="cookie-notice-title" class="mt-2 text-xl text-white font-bruno">Pliki cookies i dane techniczne</h2>
 
         <div class="mt-5 space-y-3 text-sm leading-6 text-gray-300">
@@ -176,7 +176,7 @@
             <button
                 type="button"
                 data-cookie-accept
-                class="rounded-2xl border border-cyan-300/40 bg-cyan-500/20 px-5 py-3 text-sm font-bold text-cyan-100 shadow-[0_0_22px_rgba(34,211,238,0.18)] transition hover:bg-cyan-400/30 hover:text-white"
+                class="rounded-2xl border border-highlight-300/40 bg-highlight-500/20 px-5 py-3 text-sm font-bold text-highlight-100 shadow-[0_0_22px_rgba(34,211,238,0.18)] transition hover:bg-highlight-400/30 hover:text-white"
             >
                 Rozumiem
             </button>

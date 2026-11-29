@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'moderation' => ['url' => env('MODERATION_URL', 'http://host.docker.internal:5005')],
 
     /*
     |--------------------------------------------------------------------------

@@ -53,12 +53,12 @@
     </div>
 
     <div class="flex flex-col flex-grow">
-        <h3 class="flex min-h-[4.75rem] items-start justify-center text-white text-center font-bold text-lg mb-3 tracking-wide uppercase transition-colors duration-200 group-hover:text-purple-400">
+        <h3 class="flex min-h-[4.75rem] items-start justify-center text-white text-center font-bold text-lg mb-3 tracking-wide uppercase transition-colors duration-200 group-hover:text-brand-400">
             {{ $product->name }}
         </h3>
 
         <div class="mt-auto mb-6 flex min-h-[4.25rem] flex-col items-center justify-end gap-2 text-center">
-            <p class="text-xs font-semibold uppercase tracking-[0.16em] {{ $stockQuantity <= 0 ? 'text-red-300/90' : ($stockQuantity <= 3 ? 'text-amber-300' : 'text-cyan-200/85') }}">
+            <p class="text-xs font-semibold uppercase tracking-[0.16em] {{ $stockQuantity <= 0 ? 'text-red-300/90' : ($stockQuantity <= 3 ? 'text-amber-300' : 'text-highlight-200/85') }}">
                 {{ $stockQuantity > 0 ? 'Na stanie: ' . $stockQuantity : 'Brak na stanie' }}
             </p>
 
@@ -83,7 +83,7 @@
         </div>
 
         <a href="{{ route('products.show', $product->id) }}"
-           class="w-full inline-flex justify-center py-3 bg-linear-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold rounded-full transition-all duration-300 shadow-lg uppercase tracking-widest">
+           class="w-full inline-flex justify-center py-3 bg-linear-to-r from-brand-secondary-600 to-brand-600 hover:from-brand-secondary-500 hover:to-brand-500 text-white font-bold rounded-full transition-all duration-300 shadow-lg uppercase tracking-widest">
             Zobacz
         </a>
     </div>

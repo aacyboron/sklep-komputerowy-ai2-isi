@@ -76,7 +76,7 @@ class StartowaController extends Controller
             ->whereColumn('promo_price', '<', 'base_price');
 
         $promo_products = $promoProductsQuery
-            ->orderByRaw('CASE WHEN (SELECT AVG(reviews.rating) FROM reviews WHERE reviews.product_id = products.id) IS NULL THEN 1 ELSE 0 END')
+            ->orderByRaw('CASE WHEN (SELECT AVG(reviews.rating) FROM reviews WHERE reviews.product_id = products.id AND reviews.moderation_status = \'approved\') IS NULL THEN 1 ELSE 0 END')
             ->orderByRaw('reviews_avg_rating DESC NULLS LAST')
             ->orderByDesc('products.id')
             ->take(25)
@@ -196,7 +196,7 @@ class StartowaController extends Controller
             $selectedRating = (float) $validated['min_rating'];
 
             $all_products->whereRaw(
-                '(SELECT AVG(reviews.rating) FROM reviews WHERE reviews.product_id = products.id) >= ?',
+                '(SELECT AVG(reviews.rating) FROM reviews WHERE reviews.product_id = products.id AND reviews.moderation_status = \'approved\') >= ?',
                 [$selectedRating]
             );
         }
@@ -219,15 +219,15 @@ class StartowaController extends Controller
 
         if ($selectedRating !== null) {
             $all_products
-                ->orderByRaw('CASE WHEN (SELECT AVG(reviews.rating) FROM reviews WHERE reviews.product_id = products.id) IS NULL THEN 1 ELSE 0 END')
+                ->orderByRaw('CASE WHEN (SELECT AVG(reviews.rating) FROM reviews WHERE reviews.product_id = products.id AND reviews.moderation_status = \'approved\') IS NULL THEN 1 ELSE 0 END')
                 ->orderByRaw(
-                    'ABS((SELECT AVG(reviews.rating) FROM reviews WHERE reviews.product_id = products.id) - ?) ASC',
+                    'ABS((SELECT AVG(reviews.rating) FROM reviews WHERE reviews.product_id = products.id AND reviews.moderation_status = \'approved\') - ?) ASC',
                     [$selectedRating]
                 )
                 ->orderByRaw('reviews_avg_rating DESC NULLS LAST')
                 ->orderByDesc('id');
         } else {
-            $all_products->orderByRaw('CASE WHEN (SELECT AVG(reviews.rating) FROM reviews WHERE reviews.product_id = products.id) IS NULL THEN 1 ELSE 0 END');
+            $all_products->orderByRaw('CASE WHEN (SELECT AVG(reviews.rating) FROM reviews WHERE reviews.product_id = products.id AND reviews.moderation_status = \'approved\') IS NULL THEN 1 ELSE 0 END');
 
             switch ($validated['sort'] ?? 'newest') {
                 case 'price_asc':

@@ -5,10 +5,10 @@
     $user = auth()->user();
     $recipientName = trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? ''));
     $recipientPhone = $user->phone ?? '';
-    $panelClass = 'relative overflow-hidden rounded-2xl border border-white/10 bg-[linear-gradient(145deg,rgba(83,107,121,0.82),rgba(18,64,83,0.88)_46%,rgba(20,36,75,0.94)_100%)] shadow-[0_24px_60px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.08)]';
-    $fieldClass = 'w-full border border-white/25 bg-black/20 px-4 py-3 text-sm text-white placeholder:text-white/75 outline-none transition focus:border-purple-300 focus:bg-black/30';
-    $softFieldClass = 'w-full rounded-xl border border-white/20 bg-black/20 px-4 py-3 text-sm text-white placeholder:text-white/55 outline-none transition focus:border-purple-300 focus:bg-black/30';
-    $buttonClass = 'inline-flex items-center justify-center rounded-full bg-linear-to-r from-indigo-500 to-purple-600 px-6 py-2 text-xs font-bold uppercase tracking-widest text-white shadow-[0_0_22px_rgba(124,92,255,0.45)] transition hover:from-indigo-400 hover:to-purple-500';
+    $panelClass = 'theme-panel relative overflow-hidden rounded-2xl border';
+    $fieldClass = 'w-full border border-white/25 bg-black/20 px-4 py-3 text-sm text-white placeholder:text-white/75 outline-none transition focus:border-brand-300 focus:bg-black/30';
+    $softFieldClass = 'w-full rounded-xl border border-white/20 bg-black/20 px-4 py-3 text-sm text-white placeholder:text-white/55 outline-none transition focus:border-brand-300 focus:bg-black/30';
+    $buttonClass = 'inline-flex items-center justify-center rounded-full bg-linear-to-r from-brand-secondary-500 to-brand-600 px-6 py-2 text-xs font-bold uppercase tracking-widest text-white shadow-[0_0_22px_rgba(124,92,255,0.45)] transition hover:from-brand-secondary-400 hover:to-brand-500';
     $finalTotal = $totalPrice;
 @endphp
 
@@ -17,7 +17,7 @@
         <div class="space-y-6">
             <article class="{{ $panelClass }}">
                 <div class="flex items-center justify-between border-b border-white/20 bg-white/10 px-5 py-4 sm:px-8">
-                    <h2 class="text-xl text-[#8f78ff] sm:text-2xl">Koszyk</h2>
+                    <h2 class="text-xl theme-heading sm:text-2xl">Koszyk</h2>
                         <div class="flex items-center gap-4">
                                 {{-- Przycisk pojawia się tylko, gdy koszyk nie jest pusty --}}
                                 @if(count($cartItems) > 0)
@@ -89,7 +89,7 @@
                                     <span class="block text-xs text-white/40 line-through">
                                         {{ number_format($item['base_price'] * $item['quantity'], 2, ',', ' ') }} zł
                                     </span>
-                                    <span class="block text-sm font-semibold text-cyan-400 font-bruno">
+                                    <span class="block text-sm font-semibold text-highlight-400 font-bruno">
                                         {{ number_format($item['promo_price'] * $item['quantity'], 2, ',', ' ') }} zł
                                     </span>
                                 @else
@@ -111,7 +111,7 @@
 
         <aside class="{{ $panelClass }} min-h-[460px] p-6 sm:p-8 xl:sticky xl:top-6">
             <h2 class="mb-2 text-xl">Przejdź do transakcji</h2>
-            <p class="mb-6 text-sm text-[#8f78ff]">Podsumowanie</p>
+            <p class="mb-6 text-sm theme-heading">Podsumowanie</p>
 
             <dl class="space-y-3 text-sm">
                 <div class="flex items-start justify-between gap-5 border-t border-white/10 pt-3">

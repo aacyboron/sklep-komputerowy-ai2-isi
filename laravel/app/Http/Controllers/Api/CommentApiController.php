@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Support\ReviewComment;
+use App\Services\CommentModeration;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +25,7 @@ class CommentApiController extends Controller
             'user_id' => (int) $review->user_id,
             'rating' => (int) $review->rating,
             'comment' => $review->comment,
+            'moderation_status' => $review->moderation_status,
             'created_at' => $review->created_at,
         ];
     }
@@ -31,13 +33,13 @@ class CommentApiController extends Controller
     public function index(Request $request, Product $product): JsonResponse
     {
         $data = $request->validate(['per_page' => ['nullable', 'integer', 'min:1', 'max:50']]);
-        $reviews = $this->comments($product)->orderByDesc('id')->paginate($data['per_page'] ?? 12)->withQueryString();
+        $reviews = $this->comments($product)->where('moderation_status', 'approved')->orderByDesc('id')->paginate($data['per_page'] ?? 12)->withQueryString();
         return response()->json($reviews->through(fn ($review) => $this->format($review)));
     }
 
     public function show(Product $product, int $comment): JsonResponse
     {
-        $review = $this->comments($product)->where('id', $comment)->first();
+        $review = $this->comments($product)->where('moderation_status', 'approved')->where('id', $comment)->first();
         if (!$review) return response()->json(['message' => 'Nie znaleziono komentarza.'], 404);
         return response()->json(['data' => $this->format($review)]);
     }
@@ -50,16 +52,15 @@ class CommentApiController extends Controller
             'rating' => ['required', 'integer', 'between:1,5'],
             'comment' => ['nullable', 'string', 'max:' . ReviewComment::MAX_LENGTH],
         ]);
-        if ($this->comments($product)->where('user_id', $user->id)->exists()) {
-            return response()->json(['message' => 'Masz już opinię o tym produkcie. Możesz ją edytować.'], 409);
-        }
-        $id = DB::table('reviews')->insertGetId([
+        $comment = ReviewComment::normalize($data['comment'] ?? null);
+        $moderation = app(CommentModeration::class)->evaluate($comment);
+        $id = DB::table('reviews')->insertGetId(array_merge([
             'product_id' => $product->id,
             'user_id' => $user->id,
             'rating' => $data['rating'],
-            'comment' => ReviewComment::normalize($data['comment'] ?? null),
+            'comment' => $comment,
             'created_at' => now(),
-        ]);
+        ], $moderation));
         return response()->json(['data' => $this->format($this->comments($product)->where('id', $id)->first())], 201);
     }
 
@@ -76,7 +77,8 @@ class CommentApiController extends Controller
         ]);
         if (!$data) return response()->json(['message' => 'Podaj ocenę lub treść komentarza.'], 422);
         if (array_key_exists('comment', $data)) $data['comment'] = ReviewComment::normalize($data['comment']);
-        $this->comments($product)->where('id', $comment)->update($data);
+        $moderation = app(CommentModeration::class)->evaluate($data['comment'] ?? $review->comment ?? '');
+        $this->comments($product)->where('id', $comment)->update(array_merge($data, $moderation));
         return response()->json(['data' => $this->format($this->comments($product)->where('id', $comment)->first())]);
     }
 
@@ -89,7 +91,24 @@ class CommentApiController extends Controller
         if ((int) $review->user_id !== (int) $user->id && !(bool) $user->is_Admin) {
             return response()->json(['message' => 'Nie masz prawa usunąć tej opinii.'], 403);
         }
-        $this->comments($product)->where('id', $comment)->delete();
+        DB::transaction(function () use ($user, $review, $product, $comment) {
+            if ((bool) $user->is_Admin) {
+                DB::table('moderation_audits')->insert([
+                    'review_id' => $comment,
+                    'admin_id' => $user->id,
+                    'action' => 'delete',
+                    'comment_snapshot' => $review->comment,
+                    'created_at' => now(),
+                ]);
+            }
+            if ((bool) $user->is_Admin) {
+                $this->comments($product)->where('id', $comment)->update([
+                    'moderation_status' => 'rejected', 'moderation_source' => 'admin',
+                ]);
+            } else {
+                $this->comments($product)->where('id', $comment)->delete();
+            }
+        });
         return response()->json(null, 204);
     }
 }

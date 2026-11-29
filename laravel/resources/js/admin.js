@@ -26,13 +26,13 @@ const renderBars = (items, maxValue, chartColors) => {
             <div class="group relative w-[96px] shrink-0 rounded-2xl px-3 pt-2 pb-3 text-center transition hover:bg-white/5">
                 <div class="h-[250px] flex flex-col justify-end items-center">
 
-                    <div class="pointer-events-none group-hover:pointer-events-auto absolute left-1/2 top-2 z-20 hidden -translate-x-1/2 rounded-xl border border-cyan-300/20 bg-slate-950/95 px-3 py-3 text-left shadow-xl group-hover:block min-w-[120px]">
+                    <div class="pointer-events-none group-hover:pointer-events-auto absolute left-1/2 top-2 z-20 hidden -translate-x-1/2 rounded-xl border border-highlight-300/20 bg-slate-950/95 px-3 py-3 text-left shadow-xl group-hover:block min-w-[120px]">
                         <p class="text-[11px] leading-4 text-white font-bold mb-1">${label}</p>
-                        <p class="text-[10px] leading-4 text-cyan-300 mb-3">Dostępne: ${value} szt.</p>
+                        <p class="text-[10px] leading-4 text-highlight-300 mb-3">Dostępne: ${value} szt.</p>
 
                         <button
                             onclick="window.location.href='${editUrl}'"
-                            class="w-full bg-cyan-500 hover:bg-cyan-400 text-black text-[9px] font-bold py-1.5 rounded uppercase tracking-wider transition-colors"
+                            class="w-full bg-highlight-500 hover:bg-highlight-400 text-black text-[9px] font-bold py-1.5 rounded uppercase tracking-wider transition-colors"
                         >
                             Edytuj produkt
                         </button>
@@ -186,7 +186,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const bar = button.querySelector('.chart-bar');
             if (bar) {
                 bar.classList.toggle('ring-2', active);
-                bar.classList.toggle('ring-cyan-300/70', active);
+                bar.classList.toggle('ring-highlight-300/70', active);
             }
         });
 

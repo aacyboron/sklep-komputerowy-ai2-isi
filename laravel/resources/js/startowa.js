@@ -187,8 +187,8 @@ const initHomeFilters = () => {
         const visibleIds = new Set(visibleBrands.map((brand) => String(brand.id)));
 
         brandOptions.innerHTML = visibleBrands.map((brand) => `
-            <label class="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.03] px-3 py-2 cursor-pointer group transition hover:border-purple-400/40 hover:bg-purple-500/10">
-                <input type="checkbox" name="brands[]" value="${escapeHtml(brand.id)}" ${selectedBrandIds.has(String(brand.id)) ? 'checked' : ''} class="w-3 h-3 rounded border-white/20 bg-white/5 text-purple-500 focus:ring-purple-500">
+            <label class="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.03] px-3 py-2 cursor-pointer group transition hover:border-brand-400/40 hover:bg-brand-500/10">
+                <input type="checkbox" name="brands[]" value="${escapeHtml(brand.id)}" ${selectedBrandIds.has(String(brand.id)) ? 'checked' : ''} class="w-3 h-3 rounded border-white/20 bg-white/5 text-brand-500 focus:ring-brand-500">
                 <span class="text-xs text-white/60 group-hover:text-white transition">${escapeHtml(brand.name)}</span>
             </label>
         `).join('');
@@ -228,21 +228,21 @@ const initHomeFilters = () => {
                 <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
                     ${attributes.map((attribute) => `
                         <div class="rounded-2xl border border-white/10 bg-white/5 p-4">
-                            <p class="mb-3 text-[10px] text-purple-300 uppercase tracking-[0.2em] font-bold">
+                            <p class="mb-3 text-[10px] text-brand-300 uppercase tracking-[0.2em] font-bold">
                                 ${escapeHtml(attribute.display_name)}
                             </p>
                             <div class="space-y-2">
                                 ${(attribute.values ?? []).map((value, index) => `
                                     <label class="home-filter-option flex items-center gap-3 group cursor-pointer ${index >= 3 ? 'hidden' : ''}" ${index >= 3 ? `data-filter-extra="${escapeHtml(attribute.id)}"` : ''}>
-                                        <input type="checkbox" name="attrs[${escapeHtml(attribute.id)}][]" value="${escapeHtml(value.id)}" class="w-3 h-3 rounded border-white/20 bg-white/5 text-cyan-400 focus:ring-cyan-400">
-                                        <span class="text-[11px] text-white/65 group-hover:text-cyan-300 transition uppercase font-bruno">
+                                        <input type="checkbox" name="attrs[${escapeHtml(attribute.id)}][]" value="${escapeHtml(value.id)}" class="w-3 h-3 rounded border-white/20 bg-white/5 text-highlight-400 focus:ring-highlight-400">
+                                        <span class="text-[11px] text-white/65 group-hover:text-highlight-300 transition uppercase font-bruno">
                                             ${escapeHtml(displayFilterValue(value.value))}
                                         </span>
                                     </label>
                                 `).join('')}
                             </div>
                             ${(attribute.values?.length ?? 0) > 3 ? `
-                                <button type="button" data-filter-toggle="${escapeHtml(attribute.id)}" class="mt-3 text-[10px] text-cyan-300 hover:text-white transition uppercase font-bold">
+                                <button type="button" data-filter-toggle="${escapeHtml(attribute.id)}" class="mt-3 text-[10px] text-highlight-300 hover:text-white transition uppercase font-bold">
                                     + Pokaż więcej (${attribute.values.length - 3})
                                 </button>
                             ` : ''}

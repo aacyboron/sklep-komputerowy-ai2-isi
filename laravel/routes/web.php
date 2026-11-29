@@ -10,6 +10,7 @@ use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\ModerationController;
 use App\Livewire\Admin\ProductForm;
 
 // Interaktywna dokumentacja korzysta z kopii specyfikacji dołączonej do obrazu aplikacji.
@@ -28,6 +29,8 @@ Route::get('/api-docs/openapi.yaml', fn () => response()->file(resource_path('do
     Route::get('/produkt', [ProductPageController::class, 'show'])->name('product.show');
     Route::get('/produkt/{id}', [ProductPageController::class, 'show'])->whereNumber('id')->name('products.show');
     Route::post('/produkt/{id}/opinie', [ProductPageController::class, 'storeReview'])->whereNumber('id')->middleware(['auth', 'throttle:10,1'])->name('products.reviews.store');
+    Route::patch('/produkt/{id}/opinie/{review}', [ProductPageController::class, 'updateReview'])->whereNumber(['id', 'review'])->middleware(['auth', 'throttle:10,1'])->name('products.reviews.update');
+    Route::delete('/produkt/{id}/opinie/{review}', [ProductPageController::class, 'deleteReview'])->whereNumber(['id', 'review'])->middleware(['auth', 'throttle:10,1'])->name('products.reviews.delete');
 
         //Wyszukiwarka
     Route::get('/wyszukiwanie/podpowiedzi', [WyszukajWitrynaController::class, 'suggestions'])
@@ -55,6 +58,8 @@ Route::get('/api-docs/openapi.yaml', fn () => response()->file(resource_path('do
      // Admin
      Route::middleware(['auth', 'admin', 'throttle:120,1'])->group(function () {
          Route::get('/admin', [AdminController::class, 'index'])->name('admin');
+         Route::get('/admin/moderacja', [ModerationController::class, 'index'])->name('admin.moderation');
+         Route::post('/admin/moderacja/{id}', [ModerationController::class, 'decide'])->whereNumber('id')->name('admin.moderation.decide');
          Route::get('/admin/products/create', ProductForm::class)->name('admin.products.create');
          Route::post('/admin/users/{user}/suspend', [AdminController::class, 'suspend'])->middleware('throttle:30,1')->whereNumber('user')->name('admin.users.suspend');
          Route::post('/admin/users/{user}/ban', [AdminController::class, 'ban'])->middleware('throttle:30,1')->whereNumber('user')->name('admin.users.ban');
@@ -93,5 +98,6 @@ Route::get('/api-docs/openapi.yaml', fn () => response()->file(resource_path('do
         Route::post('/profil/totp/confirm', [TotpController::class, 'confirm'])->middleware('throttle:5,1')->name('totp.confirm');
         Route::post('/profil/totp/disable', [TotpController::class, 'disable'])->middleware('throttle:5,1')->name('totp.disable');
         Route::get('/profil', [ProfileController::class, 'index'])->name('profil');
+        Route::get('/profil/usuniete-komentarze', [ProductPageController::class, 'rejectedReviews'])->name('profile.rejected-reviews');
         Route::post('/profil', [ProfileController::class, 'update'])->middleware('throttle:10,1')->name('profil.update');
         });

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Attribute;
 use App\Models\Product;
 use App\Support\ReviewComment;
+use App\Services\CommentModeration;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -12,12 +13,12 @@ use Illuminate\View\View;
 
 class ProductPageController extends Controller
 {
-    public function show(?int $id = null): View
+    public function show(Request $request, ?int $id = null): View
     {
         $product = null;
         $specs = collect();
         $reviews = collect();
-        $currentUserReview = null;
+        $editingReview = null;
         $topSpecs = [];
         $rating = 0.0;
         $ratingColorSegments = array_fill(0, 5, 0);
@@ -53,28 +54,36 @@ class ProductPageController extends Controller
                 })
                 ->values();
 
-            $reviews = DB::table('reviews as r')
+            $reviewQuery = DB::table('reviews as r')
                 ->leftJoin('users as u', 'u.id', '=', 'r.user_id')
-                ->where('r.product_id', $product->id)
-                ->orderByDesc('r.created_at')
-                ->get([
-                    'r.rating as stars',
-                    'r.comment as content',
-                    'u.first_name',
-                    'u.last_name',
-                ])
-                ->map(function ($review) {
+                ->where('r.product_id', $product->id);
+            if ($request->user()) {
+                $reviewQuery->where(function ($query) use ($request) {
+                    $query->where('r.moderation_status', 'approved')
+                        ->orWhere(function ($own) use ($request) {
+                            $own->where('r.user_id', $request->user()->id)
+                                ->where('r.moderation_status', 'pending');
+                        });
+                });
+            } else {
+                $reviewQuery->where('r.moderation_status', 'approved');
+            }
+            $reviews = $reviewQuery->orderByDesc('r.created_at')
+                ->get(['r.id', 'r.user_id', 'r.moderation_status', 'r.rating as stars',
+                    'r.comment as content', 'u.first_name', 'u.last_name'])
+                ->map(function ($review) use ($request) {
                     $author = trim(collect([$review->first_name, $review->last_name])->filter()->implode(' '));
-
                     return [
+                        'id' => (int) $review->id,
                         'author' => $author !== '' ? $author : 'Użytkownik',
                         'content' => $review->content ?? '',
                         'stars' => (int) $review->stars,
+                        'status' => $review->moderation_status,
+                        'own' => $request->user() && (int) $request->user()->id === (int) $review->user_id,
                     ];
-                })
-                ->values();
+                })->values();
 
-            $rating = round((float) $reviews->avg('stars'), 2);
+            $rating = round((float) $reviews->where('status', 'approved')->avg('stars'), 2);
             $ratingColorSegments = $this->buildRatingSegments($rating);
 
             $topSpecs = array_values(array_filter([
@@ -98,18 +107,16 @@ class ProductPageController extends Controller
                 $topSpecs = $specs->take(4)->all();
             }
 
-            if (auth()->check()) {
-                $currentUserReview = DB::table('reviews')
+            $editId = $request->integer('edit_review');
+            if ($request->user() && $editId > 0) {
+                $editingReview = DB::table('reviews')
                     ->where('product_id', $product->id)
-                    ->where('user_id', auth()->id())
-                    ->first([
-                        'id',
-                        'rating',
-                        'comment',
-                    ]);
-
-
+                    ->where('user_id', $request->user()->id)
+                    ->whereIn('moderation_status', ['approved', 'pending'])
+                    ->where('id', $editId)
+                    ->first(['id', 'rating', 'comment']);
             }
+
         }
 
         $currentPrice = $product && $product->promo_price !== null && (float) $product->promo_price < (float) $product->base_price
@@ -129,7 +136,7 @@ class ProductPageController extends Controller
             'product' => $product,
             'specs' => $specs,
             'reviews' => $reviews,
-            'currentUserReview' => $currentUserReview,
+            'editingReview' => $editingReview,
             'topSpecs' => $topSpecs,
             'rating' => $rating,
             'ratingColorSegments' => $ratingColorSegments,
@@ -145,8 +152,60 @@ class ProductPageController extends Controller
     public function storeReview(Request $request, int $id): RedirectResponse
     {
         $product = Product::findOrFail($id);
+        $data = $this->validatedReview($request);
+        $comment = ReviewComment::normalize($data['comment'] ?? null);
+        $moderation = app(CommentModeration::class);
+        $result = $moderation->evaluate($comment);
+        DB::table('reviews')->insert(array_merge([
+            'product_id' => $product->id,
+            'user_id' => $request->user()->id,
+            'rating' => $data['rating'],
+            'comment' => $comment,
+            'created_at' => now(),
+        ], $result));
+        $flash = $result['moderation_status'] === 'rejected' ? 'error' : 'success';
+        return redirect()->route('products.show', $product->id)->with($flash, $moderation->message($result['moderation_status']));
+    }
 
-        $validated = $request->validate([
+    public function updateReview(Request $request, int $id, int $review): RedirectResponse
+    {
+        $product = Product::findOrFail($id);
+        $query = DB::table('reviews')->where('id', $review)->where('product_id', $product->id);
+        $item = (clone $query)->first();
+        abort_unless($item, 404);
+        abort_unless((int) $item->user_id === (int) $request->user()->id, 403);
+        $data = $this->validatedReview($request);
+        $comment = ReviewComment::normalize($data['comment'] ?? null);
+        $moderation = app(CommentModeration::class);
+        $result = $moderation->evaluate($comment);
+        $query->update(array_merge(['rating' => $data['rating'], 'comment' => $comment], $result));
+        $flash = $result['moderation_status'] === 'rejected' ? 'error' : 'success';
+        return redirect()->route('products.show', $product->id)->with($flash, $moderation->message($result['moderation_status']));
+    }
+
+    public function deleteReview(Request $request, int $id, int $review): RedirectResponse
+    {
+        $product = Product::findOrFail($id);
+        $query = DB::table('reviews')->where('id', $review)->where('product_id', $product->id);
+        $item = (clone $query)->first();
+        abort_unless($item, 404);
+        abort_unless((int) $item->user_id === (int) $request->user()->id, 403);
+        $query->delete();
+        return redirect()->route('products.show', $product->id)->with('success', 'Opinia została usunięta.');
+    }
+
+    public function rejectedReviews(Request $request): View
+    {
+        $reviews = DB::table('reviews as r')->leftJoin('products as p', 'p.id', '=', 'r.product_id')
+            ->where('r.user_id', $request->user()->id)->where('r.moderation_status', 'rejected')
+            ->orderByDesc('r.id')->select('r.comment', 'r.rating', 'r.created_at', 'p.name as product_name')
+            ->paginate(15);
+        return view('profile.rejected-reviews', compact('reviews'));
+    }
+
+    private function validatedReview(Request $request): array
+    {
+        return $request->validate([
             'rating' => ['required', 'integer', 'between:1,5'],
             'comment' => ['nullable', 'string', 'max:' . ReviewComment::MAX_LENGTH],
         ], [
@@ -154,38 +213,7 @@ class ProductPageController extends Controller
             'rating.between' => 'Ocena musi być w zakresie od 1 do 5.',
             'comment.max' => 'Opinia może mieć maksymalnie ' . ReviewComment::MAX_LENGTH . ' znaków.',
         ]);
-
-        $comment = ReviewComment::normalize($validated['comment'] ?? null);
-
-        $existingReview = DB::table('reviews')
-            ->where('product_id', $product->id)
-            ->where('user_id', $request->user()->id)
-            ->first(['id']);
-
-        if ($existingReview) {
-            DB::table('reviews')
-                ->where('id', $existingReview->id)
-                ->update([
-                    'rating' => $validated['rating'],
-                    'comment' => $comment,
-                    'created_at' => now(),
-                ]);
-        } else {
-            DB::table('reviews')->insert([
-                'product_id' => $product->id,
-                'user_id' => $request->user()->id,
-                'rating' => $validated['rating'],
-                'comment' => $comment,
-                'created_at' => now(),
-            ]);
-        }
-
-        return redirect()
-            ->route('products.show', $product->id)
-            ->with('success', $existingReview ? 'Opinia została zaktualizowana.' : 'Opinia została dodana.');
     }
-
-    
 
     private function buildRatingSegments(float $rating): array
     {

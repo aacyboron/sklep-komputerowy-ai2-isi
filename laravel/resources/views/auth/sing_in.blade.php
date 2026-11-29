@@ -6,12 +6,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
 
-<style>
-    .font-sci-fi {
-        font-family: 'Orbitron', sans-serif;
-    }
-</style>
-
 <div class="flex flex-col items-center justify-center py-40">
 
     <div class="w-full max-w-3xl p-8 flex flex-col items-center">
@@ -97,18 +91,18 @@
             <div class="flex justify-center gap-6 mt-10 ml-40">
 
                 <button type="submit"
-                    class="font-sci-fi text-white text-lg bg-purple-900/40 border-2 border-purple-500/50 rounded-xl
+                    class="font-sci-fi text-white text-lg bg-brand-900/40 border-2 border-brand-500/50 rounded-xl
                     px-10 py-4 min-w-45 shadow-[0_0_25px_rgba(168,85,247,0.5)]
-                    hover:bg-purple-600/60 hover:shadow-[0_0_35px_rgba(168,85,247,0.8)]
+                    hover:bg-brand-600/60 hover:shadow-[0_0_35px_rgba(168,85,247,0.8)]
                     transition-all duration-300 uppercase tracking-widest">
                     UTWÓRZ KONTO
                 </button>
 
                 <a href="{{ route('log_in') }}"
-                   class="font-sci-fi text-white text-center text-sm bg-purple-900/40 border-2 border-purple-500/50 rounded-xl
+                   class="font-sci-fi text-white text-center text-sm bg-brand-900/40 border-2 border-brand-500/50 rounded-xl
                    px-10 py-4 min-w-45
                    shadow-[0_0_25px_rgba(168,85,247,0.5)]
-                   hover:bg-purple-600/60 hover:shadow-[0_0_35px_rgba(168,85,247,0.8)]
+                   hover:bg-brand-600/60 hover:shadow-[0_0_35px_rgba(168,85,247,0.8)]
                    transition-all duration-300 flex items-center justify-center uppercase tracking-tighter">
                     ZALOGUJ
                 </a>

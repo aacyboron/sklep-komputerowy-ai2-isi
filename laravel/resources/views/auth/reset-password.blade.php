@@ -17,7 +17,7 @@
         <p class="text-sm">Co najmniej 8 znaków, mała i wielka litera oraz cyfra.</p>
         <div><label for="password_confirmation" class="block mb-2">Powtórz hasło</label>
             <input id="password_confirmation" name="password_confirmation" type="password" required autocomplete="new-password" maxlength="255" class="w-full rounded-xl border border-stone-400 bg-white px-4 py-3 text-gray-900"></div>
-        <button type="submit" class="rounded-full bg-purple-600 px-6 py-3 font-bold text-white">Zmień hasło</button>
+        <button type="submit" class="rounded-full bg-brand-600 px-6 py-3 font-bold text-white">Zmień hasło</button>
     </form>
 </div>
 @endsection

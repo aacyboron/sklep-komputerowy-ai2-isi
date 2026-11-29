@@ -62,14 +62,14 @@ function renderRecommendation(item) {
     const productUrl = `/produkt/${encodeURIComponent(item.id)}`;
 
     return `
-        <div class="relative bg-black/40 border border-white/5 rounded-xl p-3 flex flex-col justify-between h-full group hover:border-purple-500/40 transition duration-300">
+        <div class="relative bg-black/40 border border-white/5 rounded-xl p-3 flex flex-col justify-between h-full group hover:border-brand-500/40 transition duration-300">
             <div>
                 <div class="w-full aspect-square bg-white/5 rounded-lg overflow-hidden mb-2 relative flex items-center justify-center">
                     <img src="/images/${imageUrl}" alt="${name}" class="object-contain w-4/5 h-4/5 group-hover:scale-105 transition duration-300">
                     ${hasDiscount ? `<span class="absolute top-1 right-1 bg-red-600 text-[9px] text-white font-bold px-1.5 py-0.5 rounded-md font-bruno animate-pulse">-${discountPercent}%</span>` : ''}
                 </div>
 
-                <h5 class="text-xs font-bold text-white/80 line-clamp-2 h-8 group-hover:text-purple-400 transition uppercase tracking-tighter">
+                <h5 class="text-xs font-bold text-white/80 line-clamp-2 h-8 group-hover:text-brand-400 transition uppercase tracking-tighter">
                     <a href="${productUrl}">${name}</a>
                 </h5>
             </div>
@@ -84,7 +84,7 @@ function renderRecommendation(item) {
                     `}
                 </div>
 
-                <a href="${productUrl}" class="block text-center w-full py-1.5 bg-purple-900/40 hover:bg-purple-600 border border-purple-500/30 hover:border-purple-500 text-purple-300 hover:text-white text-[10px] font-bold font-bruno rounded-lg transition duration-200">
+                <a href="${productUrl}" class="block text-center w-full py-1.5 bg-brand-900/40 hover:bg-brand-600 border border-brand-500/30 hover:border-brand-500 text-brand-300 hover:text-white text-[10px] font-bold font-bruno rounded-lg transition duration-200">
                     Zobacz produkt
                 </a>
             </div>

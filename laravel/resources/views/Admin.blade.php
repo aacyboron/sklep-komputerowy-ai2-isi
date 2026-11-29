@@ -17,8 +17,9 @@
 <div class="w-full px-2 lg:px-6 py-8 flex flex-col xl:flex-row gap-8">
     <div class="flex-1 min-w-0 space-y-8">
         <div class="flex flex-col gap-3">
-            <p class="text-sm uppercase tracking-[0.35em] text-cyan-300/80">Panel administratora</p>
+            <p class="text-sm uppercase tracking-[0.35em] text-highlight-300/80">Panel administratora</p>
             <h1 class="text-3xl lg:text-4xl text-white font-bruno">Centrum zarządzania sklepem</h1>
+            <a href="{{ route('admin.moderation') }}" class="underline">Moderacja opinii</a>
             <p class="text-sm lg:text-base text-gray-300 max-w-3xl">
                 Podgląd najważniejszych danych sklepu i użytkowników w jednym miejscu.
             </p>
@@ -41,7 +42,7 @@
                 {{-- SEKCJA FORMULARZA (DODAWANIE/EDYCJA) --}}
                 <div class="space-y-4">
                     <div class="flex items-center justify-between gap-4">
-                        <h2 class="text-cyan-400 text-xl font-bruno">
+                        <h2 class="text-highlight-400 text-xl font-bruno">
                             {{ request('edit_id') ? 'Edycja produktu' : 'Nowy produkt' }}
                         </h2>
                         <a href="{{ route('admin') }}" class="text-xs text-gray-400 hover:text-white uppercase tracking-widest">
@@ -55,7 +56,7 @@
                 {{-- SEKCJA STATYSTYK --}}
                 <div id="sklep" class="space-y-4">
                     <div class="flex items-center justify-between gap-4">
-                        <h2 class="text-purple-400 text-xl font-bruno">Sklep</h2>
+                        <h2 class="text-brand-400 text-xl font-bruno">Sklep</h2>
                         <span class="text-xs uppercase tracking-[0.3em] text-gray-400">Podstawowe dane</span>
                     </div>
 
@@ -75,7 +76,7 @@
 
                 <div id="konta" class="space-y-4">
                     <div class="flex items-center justify-between gap-4">
-                        <h2 class="text-purple-400 text-xl font-bruno">Konta</h2>
+                        <h2 class="text-brand-400 text-xl font-bruno">Konta</h2>
                         <span class="text-xs uppercase tracking-[0.3em] text-gray-400">Status klientów</span>
                     </div>
 
@@ -99,12 +100,12 @@
 
                 <div id="statystyki" class="space-y-4">
                     <div class="flex items-center justify-between gap-4">
-                        <h2 class="text-purple-400 text-xl font-bruno">Statystyki</h2>
+                        <h2 class="text-brand-400 text-xl font-bruno">Statystyki</h2>
                         <span class="text-xs uppercase tracking-[0.3em] text-gray-400">Aktywność sklepu</span>
                     </div>
 
                     <div class="grid sm:grid-cols-2 gap-4 lg:gap-6 text-gray-200">
-                        <div class="rounded-2xl border border-cyan-400/20 bg-cyan-500/5 p-5">
+                        <div class="rounded-2xl border border-highlight-400/20 bg-highlight-500/5 p-5">
                             <p class="text-sm text-gray-400 mb-4">Zamówienia</p>
                             <div class="grid grid-cols-3 gap-3">
                                 <div class="rounded-xl border border-sky-400/20 bg-sky-500/10 px-3 py-3">
@@ -135,7 +136,7 @@
 
             <section id="wykresy" class="bg-black/40 backdrop-blur-xl border border-white/10 rounded-3xl p-6 lg:p-8 shadow-xl space-y-8">
                 <div class="space-y-2">
-                    <h2 class="text-purple-400 text-xl font-bruno">Wykresy</h2>
+                    <h2 class="text-brand-400 text-xl font-bruno">Wykresy</h2>
                     <p class="text-sm text-gray-400">
                         Kliknij słupek kategorii, aby zobaczyć stany magazynowe modeli w wybranej kategorii.
                     </p>
@@ -155,7 +156,7 @@
                         @else
                             <div
                                 id="category-chart"
-                                class="admin-chart-scroll max-w-full rounded-2xl border border-white/10 bg-gradient-to-br from-white/5 to-cyan-500/5 px-4 lg:px-6 py-5 overflow-x-auto overflow-y-hidden"
+                                class="admin-chart-scroll max-w-full rounded-2xl border border-white/10 bg-gradient-to-br from-white/5 to-highlight-500/5 px-4 lg:px-6 py-5 overflow-x-auto overflow-y-hidden"
                             >
                                 <div class="mb-8 flex items-start justify-between gap-4">
                                     <p class="text-xs uppercase tracking-[0.28em] text-gray-400">Ilość produktów</p>
@@ -202,9 +203,9 @@
                                                     data-category-value="{{ $category['value'] }}"
                                                 >
                                                     <div class="h-[250px] flex flex-col justify-end items-center">
-                                                        <div class="pointer-events-none absolute left-1/2 top-2 z-10 hidden -translate-x-1/2 rounded-xl border border-cyan-300/20 bg-slate-950/95 px-3 py-2 text-left shadow-xl group-hover:block">
+                                                        <div class="pointer-events-none absolute left-1/2 top-2 z-10 hidden -translate-x-1/2 rounded-xl border border-highlight-300/20 bg-slate-950/95 px-3 py-2 text-left shadow-xl group-hover:block">
                                                             <p class="text-[11px] leading-4 text-white whitespace-nowrap">{{ $category['label'] }}</p>
-                                                            <p class="text-[11px] leading-4 text-cyan-300 whitespace-nowrap">Ilość: {{ $category['value'] }}</p>
+                                                            <p class="text-[11px] leading-4 text-highlight-300 whitespace-nowrap">Ilość: {{ $category['value'] }}</p>
                                                         </div>
                                                         <span class="mb-2 text-[11px] font-semibold text-gray-200">{{ $category['value'] }}</span>
                                                         <div
@@ -236,7 +237,7 @@
                             Wybierz kategorię z pierwszego wykresu.
                         </div>
 
-                        <div id="model-chart" class="admin-chart-scroll hidden max-w-full rounded-2xl border border-white/10 bg-gradient-to-br from-white/5 to-cyan-500/5 px-4 lg:px-6 py-5 overflow-x-auto overflow-y-hidden"></div>
+                        <div id="model-chart" class="admin-chart-scroll hidden max-w-full rounded-2xl border border-white/10 bg-gradient-to-br from-white/5 to-highlight-500/5 px-4 lg:px-6 py-5 overflow-x-auto overflow-y-hidden"></div>
                     </div>
                 </div>
             </section>
@@ -251,7 +252,7 @@
             <section id="stany-magazynowe" class="bg-black/40 backdrop-blur-xl border border-white/10 rounded-3xl p-6 lg:p-8 shadow-xl space-y-6">
                 <div class="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
                     <div>
-                        <h2 class="text-purple-400 text-xl font-bruno">
+                        <h2 class="text-brand-400 text-xl font-bruno">
                             {{ $stockView === 'archived' ? 'Archiwalne modele' : 'Kończące się modele' }}
                         </h2>
                         <p class="text-sm text-gray-400">
@@ -270,7 +271,7 @@
                         </a>
                         <a
                             href="{{ route('admin', ['stock_view' => 'archived', 'archival_date' => $archivalDateFilter, 'stock_search' => $stockSearch]) }}#stany-magazynowe"
-                            class="rounded-xl px-4 py-2 text-sm font-bold transition {{ $stockView === 'archived' ? 'bg-purple-500/20 text-purple-200 shadow-[0_0_18px_rgba(168,85,247,0.2)]' : 'text-gray-400 hover:bg-white/5 hover:text-white' }}"
+                            class="rounded-xl px-4 py-2 text-sm font-bold transition {{ $stockView === 'archived' ? 'bg-brand-500/20 text-brand-200 shadow-[0_0_18px_rgba(168,85,247,0.2)]' : 'text-gray-400 hover:bg-white/5 hover:text-white' }}"
                         >
                             Archiwalne
                         </a>
@@ -292,14 +293,14 @@
                                 maxlength="100"
                                 value="{{ $stockSearch }}"
                                 placeholder="np. Ryzen lub Procesory"
-                                class="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white placeholder:text-white/35 outline-none transition focus:border-cyan-300/60 focus:bg-cyan-400/5"
+                                class="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white placeholder:text-white/35 outline-none transition focus:border-highlight-300/60 focus:bg-highlight-400/5"
                             >
                         </div>
 
                         @if($stockView === 'archived')
                             <div>
                                 <label for="archival_date" class="mb-2 block text-[10px] uppercase tracking-[0.25em] text-gray-500">Data archiwizacji</label>
-                                <select id="archival_date" name="archival_date" class="admin-filter-select w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white outline-none transition focus:border-purple-300/60">
+                                <select id="archival_date" name="archival_date" class="admin-filter-select w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white outline-none transition focus:border-brand-300/60">
                                     <option value="all" @selected($archivalDateFilter === 'all')>Wszystkie daty</option>
                                     <option value="today" @selected($archivalDateFilter === 'today')>Dzisiaj</option>
                                     <option value="7" @selected($archivalDateFilter === '7')>Ostatnie 7 dni</option>
@@ -314,18 +315,18 @@
                             </div>
                         @endif
 
-                        <button type="submit" class="rounded-xl border border-purple-300/25 bg-purple-600/40 px-5 py-3 text-sm font-bold text-white transition hover:bg-purple-500/60">
+                        <button type="submit" class="rounded-xl border border-brand-300/25 bg-brand-600/40 px-5 py-3 text-sm font-bold text-white transition hover:bg-brand-500/60">
                             Szukaj
                         </button>
 
-                        <a href="{{ route('admin', ['stock_view' => $stockView]) }}#stany-magazynowe" class="rounded-xl border border-cyan-300/20 bg-cyan-500/10 px-5 py-3 text-center text-sm font-bold text-cyan-200 transition hover:bg-cyan-500/20">
+                        <a href="{{ route('admin', ['stock_view' => $stockView]) }}#stany-magazynowe" class="rounded-xl border border-highlight-300/20 bg-highlight-500/10 px-5 py-3 text-center text-sm font-bold text-highlight-200 transition hover:bg-highlight-500/20">
                             Reset
                         </a>
                     </div>
                 </form>
 
                 @if($lowStockProducts->isEmpty() && $stockView === 'archived')
-                    <div class="rounded-2xl border border-purple-400/20 bg-purple-500/10 p-8 text-center text-purple-200">
+                    <div class="rounded-2xl border border-brand-400/20 bg-brand-500/10 p-8 text-center text-brand-200">
                         Nie znaleziono produktów archiwalnych dla wybranych filtrów.
                     </div>
                 @elseif($lowStockProducts->isEmpty())
@@ -340,7 +341,7 @@
                                 $isArchived = (bool) $product->isarchival;
                             @endphp
 
-                            <div class="rounded-2xl border {{ $isArchived ? 'border-purple-400/25 bg-purple-500/10' : ($isOutOfStock ? 'border-red-400/25 bg-red-500/10' : 'border-amber-400/25 bg-amber-500/10') }} p-5">
+                            <div class="rounded-2xl border {{ $isArchived ? 'border-brand-400/25 bg-brand-500/10' : ($isOutOfStock ? 'border-red-400/25 bg-red-500/10' : 'border-amber-400/25 bg-amber-500/10') }} p-5">
                                 <div class="flex items-start justify-between gap-4">
                                     <div>
                                         <p class="text-white font-semibold leading-snug">{{ $product->name }}</p>
@@ -353,7 +354,7 @@
                                     </div>
 
                                     @if($isArchived)
-                                        <span class="shrink-0 rounded-full border border-purple-300/30 bg-purple-500/15 px-3 py-1 text-xs font-bold uppercase text-purple-200">
+                                        <span class="shrink-0 rounded-full border border-brand-300/30 bg-brand-500/15 px-3 py-1 text-xs font-bold uppercase text-brand-200">
                                             Archiwalny
                                         </span>
                                     @endif
@@ -366,7 +367,7 @@
                                     <div>
                                         @if($isArchived)
                                             <p class="text-xs uppercase tracking-[0.2em] text-gray-500">Data archiwizacji</p>
-                                            <p class="mt-1 text-sm font-bold text-purple-200">{{ $product->archivaldate?->format('d.m.Y H:i') ?? 'Brak daty' }}</p>
+                                            <p class="mt-1 text-sm font-bold text-brand-200">{{ $product->archivaldate?->format('d.m.Y H:i') ?? 'Brak daty' }}</p>
                                         @else
                                             <p class="text-xs uppercase tracking-[0.25em] text-gray-500">Na stanie</p>
                                             <p class="text-3xl text-white">{{ number_format($product->stock_quantity) }}</p>
@@ -375,7 +376,7 @@
 
                                     <div class="flex flex-wrap justify-end gap-2">
                                         <a href="{{ route('admin', ['action' => 'add-product', 'edit_id' => $product->id]) }}"
-                                           class="rounded-xl border border-cyan-400/20 bg-cyan-500/10 px-4 py-2 text-sm text-cyan-200 transition hover:bg-cyan-500/20">
+                                           class="rounded-xl border border-highlight-400/20 bg-highlight-500/10 px-4 py-2 text-sm text-highlight-200 transition hover:bg-highlight-500/20">
                                             Edytuj
                                         </a>
 
@@ -391,7 +392,7 @@
                                             <input type="hidden" name="low_stock_threshold" value="{{ $lowStockThreshold }}">
                                             <input type="hidden" name="archival_date" value="{{ $archivalDateFilter }}">
                                             <input type="hidden" name="stock_search" value="{{ $stockSearch }}">
-                                            <button type="submit" class="rounded-xl border px-4 py-2 text-sm transition {{ $isArchived ? 'border-emerald-400/25 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20' : 'border-purple-400/25 bg-purple-500/10 text-purple-200 hover:bg-purple-500/20' }}">
+                                            <button type="submit" class="rounded-xl border px-4 py-2 text-sm transition {{ $isArchived ? 'border-emerald-400/25 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20' : 'border-brand-400/25 bg-brand-500/10 text-brand-200 hover:bg-brand-500/20' }}">
                                                 {{ $isArchived ? 'Przywróć' : 'Archiwizuj' }}
                                             </button>
                                         </form>
@@ -406,7 +407,7 @@
             <section id="uzytkownicy" class="bg-black/40 backdrop-blur-xl border border-white/10 rounded-3xl p-6 lg:p-8 shadow-xl space-y-6">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
-                        <h2 class="text-purple-400 text-xl font-bruno">Użytkownicy</h2>
+                        <h2 class="text-brand-400 text-xl font-bruno">Użytkownicy</h2>
                         <p class="text-sm text-gray-400">Status kont oraz szybkie akcje zawieszenia i bana.</p>
                     </div>
                     <span class="text-xs uppercase tracking-[0.3em] text-gray-500">Przewijanie włączone</span>
@@ -428,7 +429,7 @@
                                 type="text"
                                 value="{{ request('user_name') }}"
                                 placeholder="np. Jan Kowalski"
-                                class="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white placeholder:text-white/35 outline-none transition focus:border-cyan-300/60 focus:bg-cyan-400/5"
+                                class="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white placeholder:text-white/35 outline-none transition focus:border-highlight-300/60 focus:bg-highlight-400/5"
                             >
                         </div>
 
@@ -442,7 +443,7 @@
                                 type="text"
                                 value="{{ request('user_email') }}"
                                 placeholder="np. klient@email.pl"
-                                class="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white placeholder:text-white/35 outline-none transition focus:border-cyan-300/60 focus:bg-cyan-400/5"
+                                class="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white placeholder:text-white/35 outline-none transition focus:border-highlight-300/60 focus:bg-highlight-400/5"
                             >
                         </div>
 
@@ -453,7 +454,7 @@
                             <select
                                 id="user_status"
                                 name="user_status"
-                                class="admin-filter-select w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white outline-none transition focus:border-purple-300/60"
+                                class="admin-filter-select w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white outline-none transition focus:border-brand-300/60"
                             >
                                 <option value="">Wszystkie</option>
                                 <option value="aktywny" @selected(request('user_status') === 'aktywny')>Aktywny</option>
@@ -464,14 +465,14 @@
 
                         <button
                             type="submit"
-                            class="rounded-xl border border-purple-300/25 bg-purple-600/40 px-5 py-3 text-sm font-bold text-white transition hover:bg-purple-500/60 hover:shadow-[0_0_18px_rgba(168,85,247,0.35)]"
+                            class="rounded-xl border border-brand-300/25 bg-brand-600/40 px-5 py-3 text-sm font-bold text-white transition hover:bg-brand-500/60 hover:shadow-[0_0_18px_rgba(168,85,247,0.35)]"
                         >
                             Filtruj
                         </button>
 
                         <a
                             href="{{ route('admin', request()->filled('low_stock_threshold') ? ['low_stock_threshold' => request('low_stock_threshold')] : []) }}#uzytkownicy"
-                            class="rounded-xl border border-cyan-300/20 bg-cyan-500/10 px-5 py-3 text-center text-sm font-bold text-cyan-200 transition hover:bg-cyan-500/20"
+                            class="rounded-xl border border-highlight-300/20 bg-highlight-500/10 px-5 py-3 text-center text-sm font-bold text-highlight-200 transition hover:bg-highlight-500/20"
                         >
                             Reset
                         </a>
@@ -515,7 +516,7 @@
                                         <button
                                             type="submit"
                                             @disabled($user->account_status === 'aktywny')
-                                            class="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-cyan-400/20 bg-cyan-500/10 px-4 py-2 text-center text-sm leading-tight text-cyan-200 transition enabled:hover:bg-cyan-500/20 disabled:opacity-40 disabled:cursor-not-allowed"
+                                            class="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-highlight-400/20 bg-highlight-500/10 px-4 py-2 text-center text-sm leading-tight text-highlight-200 transition enabled:hover:bg-highlight-500/20 disabled:opacity-40 disabled:cursor-not-allowed"
                                         >
                                             Odblokuj
                                         </button>
@@ -566,7 +567,7 @@
 
     <aside class="w-full xl:w-[260px] xl:sticky xl:top-8 self-start bg-black/40 backdrop-blur-xl border border-white/10 rounded-3xl p-6 shadow-xl">
         <h2 class="text-white text-xl mb-6 font-bruno">Menu</h2>
-        <div class="flex flex-col gap-3 text-sm uppercase tracking-[0.25em] text-purple-300">
+        <div class="flex flex-col gap-3 text-sm uppercase tracking-[0.25em] text-brand-300">
             <a href="{{ route('admin') }}#sklep" class="rounded-xl border border-transparent px-3 py-2 hover:text-white hover:border-white/10 hover:bg-white/5 transition">Sklep</a>
             <a href="{{ route('admin') }}#konta" class="rounded-xl border border-transparent px-3 py-2 hover:text-white hover:border-white/10 hover:bg-white/5 transition">Konta</a>
             <a href="{{ route('admin') }}#statystyki" class="rounded-xl border border-transparent px-3 py-2 hover:text-white hover:border-white/10 hover:bg-white/5 transition">Statystyki</a>
@@ -577,7 +578,7 @@
             <hr class="border-white/10 my-2">
            <a href="{{ route('admin', ['action' => 'add-product']) }}"
                 class="flex items-center gap-3 p-3 rounded-xl hover:bg-white/10 transition">
-                <i class="fa-solid fa-plus text-cyan-400"></i>
+                <i class="fa-solid fa-plus text-highlight-400"></i>
                 <span>Dodaj produkt</span>
             </a>
         </div>
@@ -600,7 +601,7 @@
             <button
                 type="button"
                 id="admin-confirm-submit"
-                class="rounded-xl border border-purple-300/30 bg-purple-600/80 px-4 py-3 text-sm font-bold text-white transition hover:bg-purple-500"
+                class="rounded-xl border border-brand-300/30 bg-brand-600/80 px-4 py-3 text-sm font-bold text-white transition hover:bg-brand-500"
             >
                 Potwierdź
             </button>

@@ -291,7 +291,7 @@ paths:
     parameters:
       - { name: product, in: path, required: true, schema: { type: integer }, description: Identyfikator produktu }
     get:
-      summary: Lista komentarzy produktu
+      summary: Lista zatwierdzonych komentarzy produktu
       tags: [Komentarze]
       parameters:
         - { name: page, in: query, schema: { type: integer, minimum: 1 } }
@@ -313,7 +313,7 @@ paths:
         '422': { description: Nieprawidłowe parametry }
     post:
       summary: Dodaj opinię do produktu
-      description: Wymaga tokenu JWT zalogowanego użytkownika. Jedna opinia na użytkownika i produkt.
+      description: Wymaga tokenu JWT. Można dodać wiele opinii. Wynik moderacji decyduje o publikacji, odrzuceniu lub kolejce administratora.
       tags: [Komentarze]
       security: [{ bearerAuth: [] }]
       requestBody:
@@ -325,7 +325,6 @@ paths:
         '201': { description: Dodano opinię }
         '401': { description: Użytkownik niezalogowany }
         '404': { description: Produkt nie istnieje }
-        '409': { description: Opinia użytkownika już istnieje }
         '422': { description: Nieprawidłowe dane }
   /products/{product}/comments/{comment}:
     parameters:
@@ -346,7 +345,7 @@ paths:
         '404': { description: Produkt lub komentarz nie istnieje }
     patch:
       summary: Edytuj własną opinię
-      description: Wymaga tokenu JWT zalogowanego użytkownika.
+      description: Wymaga tokenu JWT. Po edycji opinia jest ponownie analizowana.
       tags: [Komentarze]
       security: [{ bearerAuth: [] }]
       requestBody:
@@ -375,6 +374,55 @@ paths:
         '401': { description: Użytkownik niezalogowany }
         '403': { description: Brak uprawnień }
         '404': { description: Produkt lub komentarz nie istnieje }
+  /moderation/audits:
+    get:
+      summary: Historia decyzji moderatorów
+      description: Dostępna wyłącznie administratorowi; zawiera również kopię treści usuniętej opinii.
+      tags: [Moderacja]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200': { description: Stronicowana historia decyzji }
+        '401': { description: Użytkownik niezalogowany }
+        '403': { description: Wymagane uprawnienia administratora }
+  /moderation/reviews:
+    get:
+      summary: Lista opinii do moderacji
+      description: Dostępna wyłącznie administratorowi. Zwraca wyniki analizy, gdy są dostępne.
+      tags: [Moderacja]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [pending, approved, rejected], default: pending } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 50 } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200': { description: Stronicowana lista opinii }
+        '401': { description: Użytkownik niezalogowany }
+        '403': { description: Wymagane uprawnienia administratora }
+  /moderation/reviews/{review}/decision:
+    post:
+      summary: Decyzja administratora o opinii
+      tags: [Moderacja]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: review, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approve, delete, reanalyze] }
+      responses:
+        '200': { description: Zapisano decyzję lub ponowiono analizę }
+        '401': { description: Użytkownik niezalogowany }
+        '403': { description: Wymagane uprawnienia administratora }
+        '404': { description: Nie znaleziono opinii }
+        '422': { description: Nieprawidłowa decyzja }
+        '503': { description: Usługa analizy jest niedostępna }
   /categories:
     get:
       summary: Lista kategorii
@@ -437,6 +485,7 @@ components:
         rating: { type: integer, minimum: 1, maximum: 5 }
         comment: { type: string, nullable: true }
         created_at: { type: string, nullable: true }
+        moderation_status: { type: string, enum: [pending, approved, rejected] }
     CommentCreate:
       type: object
       required: [rating]

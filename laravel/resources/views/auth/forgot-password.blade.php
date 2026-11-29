@@ -13,7 +13,7 @@
         @csrf
         <label for="email" class="block">Adres e-mail</label>
         <input id="email" name="email" type="email" value="{{ old('email') }}" required autocomplete="email" maxlength="254" class="w-full rounded-xl border border-stone-400 bg-white px-4 py-3 text-gray-900">
-        <button type="submit" class="rounded-full bg-purple-600 px-6 py-3 font-bold text-white">Wyślij instrukcję</button>
+        <button type="submit" class="rounded-full bg-brand-600 px-6 py-3 font-bold text-white">Wyślij instrukcję</button>
         <a href="{{ route('log_in') }}" class="inline-block ml-3 underline">Wróć do logowania</a>
     </form>
 </div>

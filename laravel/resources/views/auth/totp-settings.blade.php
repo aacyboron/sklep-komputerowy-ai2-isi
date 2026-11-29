@@ -13,7 +13,7 @@
             @csrf
             <div><label for="current_password" class="mb-2 block">Aktualne hasło</label><input id="current_password" name="current_password" type="password" required autocomplete="current-password" class="w-full rounded-xl border border-stone-400 bg-white px-4 py-3 text-gray-900"></div>
             <div><label for="code" class="mb-2 block">Sześciocyfrowy kod</label><input id="code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code" class="w-full rounded-xl border border-stone-400 bg-white px-4 py-3 text-gray-900"></div>
-            <button type="submit" class="rounded-full bg-purple-600 px-6 py-3 font-bold text-white">Wyłącz TOTP</button>
+            <button type="submit" class="rounded-full bg-brand-600 px-6 py-3 font-bold text-white">Wyłącz TOTP</button>
         </form>
     @elseif ($secret)
         @if (app()->environment('local'))
@@ -27,7 +27,7 @@
         <form method="POST" action="{{ route('totp.confirm') }}" class="space-y-4">
             @csrf
             <label for="code" class="block">Kod z aplikacji @if (app()->environment('local')) (symulacja — dowolne 6 cyfr) @endif</label><input id="code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code" class="w-full rounded-xl border border-stone-400 bg-white px-4 py-3 text-gray-900">
-            <button type="submit" class="rounded-full bg-purple-600 px-6 py-3 font-bold text-white">Potwierdź i włącz</button>
+            <button type="submit" class="rounded-full bg-brand-600 px-6 py-3 font-bold text-white">Potwierdź i włącz</button>
         </form>
     @else
         @if (app()->environment('local'))
@@ -38,7 +38,7 @@
         <form method="POST" action="{{ route('totp.start') }}" class="space-y-4">
             @csrf
             <label for="current_password" class="block">Aktualne hasło</label><input id="current_password" name="current_password" type="password" required autocomplete="current-password" class="w-full rounded-xl border border-stone-400 bg-white px-4 py-3 text-gray-900">
-            <button type="submit" class="rounded-full bg-purple-600 px-6 py-3 font-bold text-white">Rozpocznij konfigurację</button>
+            <button type="submit" class="rounded-full bg-brand-600 px-6 py-3 font-bold text-white">Rozpocznij konfigurację</button>
         </form>
     @endif
     <a href="{{ route('profil') }}" class="mt-6 inline-block underline">Wróć do profilu</a>

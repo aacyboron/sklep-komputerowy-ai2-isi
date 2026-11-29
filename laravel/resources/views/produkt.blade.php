@@ -2,52 +2,12 @@
 
 @section('content')
 @php
-    $panelClass = 'product-detail-panel relative overflow-hidden rounded-[2rem] border border-[rgba(123,213,255,0.14)] bg-[linear-gradient(145deg,rgba(82,101,115,0.88),rgba(20,59,86,0.92)_44%,rgba(30,37,82,0.96)_100%)] shadow-[0_24px_60px_rgba(5,9,29,0.45),inset_0_1px_0_rgba(255,255,255,0.06)]';
-    $panelGlowClass = 'after:pointer-events-none after:absolute after:bottom-[-40%] after:right-[-12%] after:h-[18rem] after:w-[18rem] after:rounded-full after:bg-[radial-gradient(circle,rgba(154,96,255,0.28),transparent_68%)] max-lg:after:h-56 max-lg:after:w-56';
-    $panelCardClass = $panelClass . ' ' . $panelGlowClass;
-    $buttonClass = 'w-60 py-3 bg-linear-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold rounded-full transition';
+    $panelCardClass = 'product-detail-panel relative overflow-hidden rounded-[2rem] border';
+    $buttonClass = 'w-60 py-3 bg-linear-to-r from-brand-secondary-600 to-brand-600 hover:from-brand-secondary-500 hover:to-brand-500 text-white font-bold rounded-full transition';
 @endphp
 
-<style>
-    /* Product detail palette, kept local to this page. */
-    html[data-theme] .product-detail-page { color: #fcfbf4; }
-    html[data-theme] .product-detail-panel {
-        background: #34262a !important;
-        border: 1px solid #604148 !important;
-        box-shadow: none !important;
-        color: #fcfbf4 !important;
-    }
-    html[data-theme] .product-detail-panel::after { display: none; }
-    html[data-theme] .product-detail-panel :is(h2, dt, dd, p, span) { color: #fcfbf4; }
-    html[data-theme] .product-detail-panel h2 { color: #f0dfcf !important; }
-    html[data-theme] .product-detail-panel [data-spec-list] > div { border-color: #73545a; }
-    html[data-theme] .product-detail-panel [data-review-prev],
-    html[data-theme] .product-detail-panel [data-review-next] { color: #e3cdbf; }
-    html[data-theme] .product-detail-panel textarea { background: #211a1c; color: #fcfbf4; border-color: #90777b; }
-    html[data-theme="light"] .product-detail-page { color: #4f0713; }
-    html[data-theme="light"] .product-detail-panel {
-        background: #fffefa !important;
-        border-color: #e2d8cb !important;
-        color: #35272a !important;
-    }
-    html[data-theme="light"] .product-detail-panel :is(h2, dt, dd, p, span) { color: #35272a !important; }
-    html[data-theme="light"] .product-detail-panel h2 { color: #4f0713 !important; }
-    html[data-theme="light"] .product-detail-panel [data-spec-list] > div { border-color: #e5ddd4; }
-    html[data-theme="light"] .product-detail-panel [data-review-prev],
-    html[data-theme="light"] .product-detail-panel [data-review-next] { color: #4f0713; }
-    html[data-theme] .product-detail-panel button[type="submit"] { color: #fcfbf4 !important; }
-    html[data-theme] .product-detail-panel .bg-white { background: #fff !important; }
-    .segmented-star__arm {
-        fill: rgb(calc(243 * var(--arm-fill)), calc(255 * var(--arm-fill)), 0);
-        stroke: rgba(6, 8, 14, 1);
-        stroke-width: 1.6;
-        stroke-linejoin: round;
-        vector-effect: non-scaling-stroke;
-    }
-</style>
-
 @if (!$product)
-    <section class="product-detail-page mx-auto flex w-full max-w-6xl flex-col gap-6 text-[#f2f4ff] max-md:text-[14px]">
+    <section class="product-detail-page mx-auto flex w-full max-w-6xl flex-col gap-6  max-md:text-[14px]">
         <article class="{{ $panelCardClass }} p-6 text-center md:p-8">
             <h1 class="text-2xl md:text-[2rem]">Nie znaleziono produktu</h1>
             <p class="mt-4 text-white/80">Wybrany produkt jest niedostępny lub nie istnieje.</p>
@@ -55,9 +15,7 @@
     </section>
 @else
     <section
-        class="product-detail-page mx-auto flex w-full max-w-6xl flex-col gap-6 text-[#f2f4ff] max-md:text-[14px]"
-        data-review-widget
-        data-reviews="{{ \Illuminate\Support\Js::encode($reviews) }}"
+        class="product-detail-page mx-auto flex w-full max-w-6xl flex-col gap-6  max-md:text-[14px]"
     >
         @if (session('success'))
             <div class="rounded-[1.8rem] border border-emerald-400/40 bg-emerald-500/10 px-5 py-4 text-sm text-emerald-100" data-page-flash-success>
@@ -96,12 +54,12 @@
 
             <aside class="flex flex-col gap-6 xl:h-full">
                 <div class="{{ $panelCardClass }} p-6 md:p-7 xl:flex-1">
-                    <h2 class="mb-5 text-center text-[1.55rem] text-[#8b89ff]">Szczegóły</h2>
+                    <h2 class="mb-5 text-center text-[1.55rem] ">Szczegóły</h2>
                     <dl class="grid gap-3">
                         @forelse ($topSpecs as $spec)
                             <div class="flex items-center justify-between gap-4">
-                                <dt class="text-[0.96rem] text-[rgba(235,241,255,0.94)]">{{ $spec['label'] }}:</dt>
-                                <dd class="text-right text-base text-[rgba(255,255,255,0.98)]">{{ $spec['value'] }}</dd>
+                                <dt class="text-[0.96rem] ">{{ $spec['label'] }}:</dt>
+                                <dd class="text-right text-base ">{{ $spec['value'] }}</dd>
                             </div>
                         @empty
                             <div class="text-center text-white/70">Brak dodatkowych danych.</div>
@@ -149,7 +107,7 @@
         </section>
 
         <article class="{{ $panelCardClass }} hidden p-6 md:p-8">
-            <h2 class="mb-4 text-center text-xl text-[#8b89ff] md:text-[2rem]">{{ $product->name }}</h2>
+            <h2 class="mb-4 text-center text-xl  md:text-[2rem]">{{ $product->name }}</h2>
             <p class="mx-auto max-w-4xl text-sm leading-7 text-white/90 md:text-base">
                 {{ $description }}
             </p>
@@ -161,13 +119,13 @@
 
         @if ($specs->isNotEmpty())
             <article id="specyfikacja" class="{{ $panelCardClass }} p-6 md:p-8">
-                <h2 class="mb-6 text-2xl text-[#7e86ff] md:pl-6 md:text-[2.15rem]">Specyfikacja</h2>
+                <h2 class="mb-6 text-2xl  md:pl-6 md:text-[2.15rem]">Specyfikacja</h2>
 
                 <div class="mx-auto flex max-w-5xl flex-col gap-0" data-spec-list>
                     @foreach ($specs as $index => $spec)
                         <div class="flex items-center justify-between gap-6 border-b border-white/8 py-[0.55rem] {{ $index >= 5 ? 'hidden' : 'flex' }}" @if ($index >= 5) data-spec-extra @endif>
-                            <span class="text-[0.96rem] text-[rgba(235,241,255,0.94)]">{{ $spec['label'] }}</span>
-                            <span class="text-right text-base text-[rgba(255,255,255,0.98)]">{{ $spec['value'] }}</span>
+                            <span class="text-[0.96rem] ">{{ $spec['label'] }}</span>
+                            <span class="text-right text-base ">{{ $spec['value'] }}</span>
                         </div>
                     @endforeach
                 </div>
@@ -181,7 +139,7 @@
         @endif
 
         <article class="{{ $panelCardClass }} p-6 md:p-8">
-            <h2 class="mb-6 text-2xl text-[#7e86ff] md:pl-6 md:text-[2.15rem]">Opinie</h2>
+            <h2 class="mb-6 text-2xl  md:pl-6 md:text-[2.15rem]">Opinie</h2>
 
             <div class="grid items-center gap-8 md:grid-cols-[0.8fr_1.2fr]">
                 <div class="flex justify-center text-6xl md:text-[5.5rem]">
@@ -211,55 +169,35 @@
             </div>
         </article>
 
-        <article class="{{ $panelCardClass }} p-4 md:p-5">
-            @if ($reviews->isNotEmpty())
-                <div class="grid gap-4 md:grid-cols-[1fr_auto]">
-                    <div>
-                        <p class="mb-3 text-sm uppercase tracking-[0.12em] text-white/85" data-review-author>{{ $reviews[0]['author'] }}</p>
-
-                        <div class="rounded-xl border border-white/25 bg-white/3 p-4">
-                            <div class="grid gap-4 md:grid-cols-[1fr_auto] md:items-start">
-                                <p class="text-sm leading-7 text-white/92 md:text-base" data-review-content>{{ $reviews[0]['content'] }}</p>
-
-                                <div class="flex justify-center md:justify-end">
-                                    <div class="aspect-square w-[5.25rem]" data-review-star>
-                                        <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false" class="block h-full w-full overflow-visible">
-                                            <defs>
-                                                <polygon id="review-star-arm-shape" points="50,50 38,33 50,6 62,33" />
-                                            </defs>
-                                            @for ($i = 0; $i < 5; $i++)
-                                                @php
-                                                    $reviewSegmentStyle = '--arm-fill:' . ($i < $reviews[0]['stars'] ? '1' : '0') . ';';
-                                                @endphp
-                                                <use
-                                                    href="#review-star-arm-shape"
-                                                    class="segmented-star__arm"
-                                                    style="{{ $reviewSegmentStyle }}"
-                                                    transform="rotate({{ $i * 72 }} 50 50)"
-                                                />
-                                            @endfor
-                                        </svg>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+        <article class="{{ $panelCardClass }} p-4 md:p-5 space-y-4">
+            @forelse ($reviews as $review)
+                <div class="rounded-xl border border-white/25 p-4 space-y-3">
+                    <div class="flex flex-wrap justify-between gap-2">
+                        <p>{{ $review['author'] }} @if($review['own']) (Twoja opinia) @endif</p>
+                        <span aria-label="Ocena {{ $review['stars'] }} na 5">{{ str_repeat('★', $review['stars']) }}{{ str_repeat('☆', 5 - $review['stars']) }}</span>
                     </div>
-
-                    <div class="flex min-h-full items-stretch justify-center md:w-[5.25rem]">
-                        <div class="flex min-h-full w-full flex-row items-center justify-between md:flex-col md:items-center">
-                            <button type="button" class="flex h-[4.6rem] w-[4.6rem] items-center justify-center self-center text-[4.2rem] leading-none text-[#bb8dff] transition hover:scale-105 hover:text-[#efe8ff] disabled:cursor-default disabled:text-[rgba(181,181,181,0.75)] max-md:text-[3.35rem]" data-review-prev disabled>&#9652;</button>
-                            <button type="button" class="flex h-[4.6rem] w-[4.6rem] items-center justify-center self-center text-[4.2rem] leading-none text-[#bb8dff] transition hover:scale-105 hover:text-[#efe8ff] disabled:cursor-default disabled:text-[rgba(181,181,181,0.75)] max-md:mt-auto max-md:text-[3.35rem] md:mt-auto" data-review-next @if ($reviews->count() < 2) disabled @endif>&#9662;</button>
+                    <p>{{ $review['content'] }}</p>
+                    @if ($review['status'] === 'pending')
+                        <p>Opinia oczekuje na decyzję administratora i jest widoczna tylko dla Ciebie.</p>
+                    @endif
+                    @if ($review['own'])
+                        <div class="flex flex-wrap gap-3">
+                            <a href="{{ route('products.show', ['id' => $product->id, 'edit_review' => $review['id']]) }}#formularz-opinii" class="underline" aria-label="Edytuj opinię"><i class="fa-regular fa-pen-to-square" aria-hidden="true"></i> Edytuj</a>
+                            <form method="POST" action="{{ route('products.reviews.delete', ['id' => $product->id, 'review' => $review['id']]) }}" onsubmit="return confirm('Usunąć tę opinię?')">
+                                @csrf @method('DELETE')
+                                <button type="submit" class="underline" aria-label="Usuń opinię"><i class="fa-regular fa-trash-can" aria-hidden="true"></i> Usuń</button>
+                            </form>
                         </div>
-                    </div>
+                    @endif
                 </div>
-            @else
+            @empty
                 <div class="text-center text-white/75">Brak opinii dla tego produktu.</div>
-            @endif
+            @endforelse
         </article>
 
-        <article class="{{ $panelCardClass }} p-4 md:p-5">
+        <article id="formularz-opinii" class="{{ $panelCardClass }} p-4 md:p-5">
             @if (auth()->check())
-                <p class="mb-3 text-lg text-white/90">{{ $currentUserReview ? 'Edytuj opinię' : 'Dodaj opinię' }}</p>
+                <p class="mb-3 text-lg text-white/90">{{ $editingReview ? 'Edytuj opinię' : 'Dodaj opinię' }}</p>
 
                 @if ($errors->any())
                     <div class="mb-4 rounded-xl border border-red-400/30 bg-red-500/15 px-4 py-3 text-sm text-red-200">
@@ -267,17 +205,18 @@
                     </div>
                 @endif
 
-                <form class="grid gap-4" action="{{ route('products.reviews.store', $product->id) }}" method="POST" data-review-form>
+                <form class="grid gap-4" action="{{ $editingReview ? route('products.reviews.update', ['id' => $product->id, 'review' => $editingReview->id]) : route('products.reviews.store', $product->id) }}" method="POST" data-review-form>
                     @csrf
+                    @if ($editingReview) @method('PATCH') @endif
                     <textarea
                         name="comment"
                         rows="6"
                         maxlength="{{ \App\Support\ReviewComment::MAX_LENGTH }}"
                         placeholder="Treść opinii..."
                         class="w-full rounded-xl border border-white/25 bg-white/4 px-4 py-3 text-white placeholder:text-white/45 focus:outline-none"
-                    >{{ old('comment', $currentUserReview->comment ?? '') }}</textarea>
+                    >{{ old('comment', $editingReview->comment ?? '') }}</textarea>
 
-                    <input type="hidden" name="rating" value="{{ old('rating', $currentUserReview->rating ?? '') }}" data-rating-input>
+                    <input type="hidden" name="rating" value="{{ old('rating', $editingReview->rating ?? '') }}" data-rating-input>
 
                     <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
                         <div class="flex items-center gap-2" data-rating-stars>
@@ -294,7 +233,7 @@
                         </div>
 
                         <button type="submit" class="{{ $buttonClass }} min-w-[11rem] self-end opacity-30" data-review-submit disabled>
-                            {{ $currentUserReview ? 'Zapisz zmiany' : 'Opublikuj' }}
+                            {{ $editingReview ? 'Zapisz zmiany' : 'Dodaj opinię' }}
                         </button>
                     </div>
                 </form>
@@ -323,7 +262,7 @@
             <button onclick="closeModal()" class="rounded-xl bg-gray-700 px-6 py-2 text-xs font-bold uppercase transition hover:bg-gray-600">
                 Kontynuuj zakupy
             </button>
-            <a href="/koszyk" class="rounded-xl bg-purple-600 px-6 py-2 text-center text-xs font-bold uppercase transition hover:bg-purple-500">
+            <a href="/koszyk" class="rounded-xl bg-brand-600 px-6 py-2 text-center text-xs font-bold uppercase transition hover:bg-brand-500">
                 Przejdź do koszyka
             </a>
         </div>
@@ -331,7 +270,7 @@
         <hr class="mb-6 border-white/10">
 
         <div>
-            <h4 class="mb-4 text-sm uppercase tracking-wider text-purple-300">
+            <h4 class="mb-4 text-sm uppercase tracking-wider text-brand-300">
                 Polecamy również:
             </h4>
 
@@ -401,14 +340,14 @@ document.addEventListener('DOMContentLoaded', () => {
                             const discountPercent = hasDiscount ? Math.round(((basePrice - promoPrice) / basePrice) * 100) : 0;
 
                             const cardHtml = `
-                                <div class="group relative flex h-full flex-col justify-between rounded-xl border border-white/5 bg-black/40 p-3 transition duration-300 hover:border-purple-500/40">
+                                <div class="group relative flex h-full flex-col justify-between rounded-xl border border-white/5 bg-black/40 p-3 transition duration-300 hover:border-brand-500/40">
                                     <div>
                                         <div class="relative mb-2 flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-white/5">
                                             <img src="/images/${item.image_url}" alt="${item.name}" class="h-4/5 w-4/5 object-contain transition duration-300 group-hover:scale-105">
                                             ${hasDiscount ? `<span class="absolute right-1 top-1 animate-pulse rounded-md bg-red-600 px-1.5 py-0.5 text-[9px] font-bold text-white">-${discountPercent}%</span>` : ''}
                                         </div>
 
-                                        <h5 class="line-clamp-2 h-8 text-xs font-bold uppercase tracking-tighter text-white/80 transition group-hover:text-purple-400">
+                                        <h5 class="line-clamp-2 h-8 text-xs font-bold uppercase tracking-tighter text-white/80 transition group-hover:text-brand-400">
                                             <a href="/produkt/${item.id}">${item.name}</a>
                                         </h5>
                                     </div>
@@ -423,7 +362,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                             `}
                                         </div>
 
-                                        <a href="/produkt/${item.id}" class="block w-full rounded-lg border border-purple-500/30 bg-purple-900/40 py-1.5 text-center text-[10px] font-bold text-purple-300 transition duration-200 hover:border-purple-500 hover:bg-purple-600 hover:text-white">
+                                        <a href="/produkt/${item.id}" class="block w-full rounded-lg border border-brand-500/30 bg-brand-900/40 py-1.5 text-center text-[10px] font-bold text-brand-300 transition duration-200 hover:border-brand-500 hover:bg-brand-600 hover:text-white">
                                             Zobacz produkt
                                         </a>
                                     </div>

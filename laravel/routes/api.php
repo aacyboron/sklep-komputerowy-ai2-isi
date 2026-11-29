@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthApiController;
 use App\Http\Controllers\Api\BrandApiController;
 use App\Http\Controllers\Api\CategoryApiController;
 use App\Http\Controllers\Api\CommentApiController;
+use App\Http\Controllers\Api\ModerationApiController;
 use App\Http\Controllers\Api\OrderApiController;
 use App\Http\Controllers\Api\ProductApiController;
 use App\Http\Controllers\Api\UserApiController;
@@ -20,6 +21,9 @@ Route::name('api.')->group(function () {
 
     Route::middleware(['auth:api', 'api.active'])->group(function () {
         Route::get('/me', [AuthApiController::class, 'me']);
+        Route::get('/moderation/reviews', [ModerationApiController::class, 'index']);
+        Route::get('/moderation/audits', [ModerationApiController::class, 'audits']);
+        Route::post('/moderation/reviews/{review}/decision', [ModerationApiController::class, 'decide'])->whereNumber('review');
         Route::post('/logout', [AuthApiController::class, 'logout']);
         Route::get('/orders', [OrderApiController::class, 'index']);
         Route::get('/orders/{order}', [OrderApiController::class, 'show'])->whereNumber('order');
