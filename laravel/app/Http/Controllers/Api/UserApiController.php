@@ -38,6 +38,8 @@ class UserApiController extends Controller
         if ($error = $this->authorizeAdmin($request)) return $error;
         $data = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
+            'is_admin' => ['nullable', 'boolean'],
+            'sort' => ['nullable', 'in:id_desc,name,email'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
         ]);
         $users = User::query()->when(!empty($data['search']), function ($query) use ($data) {
@@ -47,7 +49,14 @@ class UserApiController extends Controller
                     ->orWhereRaw('LOWER(first_name) LIKE ?', [$term])
                     ->orWhereRaw('LOWER(last_name) LIKE ?', [$term]);
             });
-        })->orderBy('id')->paginate($data['per_page'] ?? 12)->withQueryString();
+        });
+        if (isset($data['is_admin'])) $users->where('is_Admin', $data['is_admin']);
+        match ($data['sort'] ?? 'id_desc') {
+            'name' => $users->orderBy('first_name')->orderBy('last_name')->orderBy('id'),
+            'email' => $users->orderBy('email')->orderBy('id'),
+            default => $users->orderByDesc('id'),
+        };
+        $users = $users->paginate($data['per_page'] ?? 12)->withQueryString();
         return response()->json($users->through(fn (User $user) => $this->formatUser($user)));
     }
 
@@ -78,7 +87,6 @@ class UserApiController extends Controller
     public function update(Request $request, User $user): JsonResponse
     {
         if ($error = $this->authorizeAdmin($request)) return $error;
-        if ($user->is_Admin) return response()->json(['message' => 'Konta administratorów nie mogą być edytowane tą operacją.'], 403);
         if ($request->has('email') && is_string($request->input('email'))) {
             $request->merge(['email' => Str::lower(trim($request->input('email')))]);
         }
@@ -87,8 +95,16 @@ class UserApiController extends Controller
             'first_name' => ['sometimes', 'required', 'string', 'min:2', 'max:100'],
             'last_name' => ['sometimes', 'required', 'string', 'min:2', 'max:100'],
             'phone' => ['sometimes', 'nullable', 'string', 'max:20', 'regex:/^[0-9+() .-]+$/'],
+            'is_admin' => ['sometimes', 'boolean'],
         ]);
         if (!$data) return response()->json(['message' => 'Podaj dane do zmiany.'], 422);
+        if (array_key_exists('is_admin', $data)) {
+            if ((int) $request->user()->id === (int) $user->id && !$data['is_admin']) {
+                return response()->json(['message' => 'Nie możesz odebrać uprawnień własnemu kontu.'], 403);
+            }
+            $data['is_Admin'] = (bool) $data['is_admin'];
+            unset($data['is_admin']);
+        }
         $user->update($data);
         return response()->json(['data' => $this->formatUser($user)]);
     }

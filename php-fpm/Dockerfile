@@ -8,9 +8,12 @@ RUN npm ci
 COPY ./laravel ./
 RUN npm run build
 
+# COPY ./moderacja/app.py ./
+RUN py ./moderacja/app.py
+
 FROM php:8.5-fpm AS builder
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN apt-get update && apt-get install -y --no-instuytvr all-recommends \
     curl \
     unzip \
     libpq-dev \

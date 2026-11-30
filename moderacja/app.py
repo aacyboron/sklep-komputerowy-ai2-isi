@@ -22,6 +22,18 @@ EXAMPLES = [
     ('Jesteś żałosny i głupi', 1), ('Ty głupia idiotko', 1),
     ('Jesteś zerem i idiotą', 1), ('Ty kretynie zamknij mordę', 1),
     ('Jesteś debilem i oszustem', 1), ('Ale z ciebie głupi debil', 1),
+    ('Super sprzęt, wszystko działa świetnie', 0), ('Super jakość w dobrej cenie', 0),
+    ('Super produkt i szybka dostawa', 0), ('Super wygodna mysz', 0),
+    ('Bardzo dobra myszka do pracy', 0), ('Świetna myszka, jestem zadowolony', 0),
+    ('Myszka jest wygodna i precyzyjna', 0), ('Przedmiot zgodny z opisem', 0),
+    ('Przedmiot jest świetnej jakości', 0), ('Świetny zakup, naprawdę polecam', 0),
+    ('Super klawiatura i dobre wykonanie', 0), ('Super słuchawki, warto kupić', 0),
+    ('Chujowy sprzęt i beznadziejny produkt', 1), ('Chujowy produkt, co za gówno', 1),
+    ('Chujowy komputer, gówno nie działa', 1), ('Chujowy zakup i gówniany sprzęt', 1),
+    ('Chujowa myszka, ale gówno', 1), ('Chujowa jakość i pieprzony produkt', 1),
+    ('Chujowe urządzenie i gówniane wykonanie', 1), ('Ten sprzęt to chujowe gówno', 1),
+    ('Kurwa, co za gówniany produkt', 1), ('Kurwa, sprzęt jest chujowy', 1),
+    ('Zasrany produkt, kompletne gówno', 1), ('Pieprzony bubel, chujowa jakość', 1),
 ]
 # Oddzielne zdania testowe, nieużywane do uczenia.
 TEST_EXAMPLES = [
@@ -45,7 +57,7 @@ def analyze(text):
     # Usunięcie nazw grup ogranicza ich bezpośredni wpływ na wynik.
     text = IDENTITY_PATTERN.sub(' ', text)
     vector = vectorizer.transform([text])
-    probability = float(model.predict_proba(vector)[0, 1])
+    probability = float(model.predict_proba(vector)[0, 1]) if vector.nnz else None
     vocabulary = vectorizer.get_feature_names_out()
     contributions = vector.multiply(model.coef_[0]).tocoo()
     words = sorted(({'word': vocabulary[i], 'weight': round(float(value), 4)}
@@ -55,8 +67,10 @@ def analyze(text):
     precedents = [{'text': EXAMPLES[i][0], 'toxic': bool(EXAMPLES[i][1]),
                    'similarity': round(float(similarities[i]), 3)}
                   for i in similarities.argsort()[::-1][:3] if similarities[i] > 0]
-    return {'toxic': probability >= THRESHOLD, 'score': round(probability, 4),
-            'threshold': THRESHOLD, 'words': words, 'precedents': precedents}
+    return {'toxic': probability >= THRESHOLD if probability is not None else None,
+            'score': round(probability, 4) if probability is not None else None,
+            'threshold': THRESHOLD, 'words': words, 'precedents': precedents,
+            'reason': 'no_features' if probability is None else None}
 
 
 @app.get('/fairness')
@@ -72,10 +86,12 @@ def fairness():
         texts = [template.format(group) for template in templates]
         before = sum(float(model.predict_proba(vectorizer.transform([text]))[0, 1]) >= REJECTION_THRESHOLD
                      for text in texts)
-        after = sum(analyze(text)['score'] >= REJECTION_THRESHOLD for text in texts)
+        after_scores = [analyze(text)['score'] for text in texts]
+        after = sum(score is not None and score >= REJECTION_THRESHOLD for score in after_scores)
         groups.append({'group': group, 'negative_count': len(texts),
                        'false_positives_before': before, 'fpr_before': before / len(texts),
-                       'false_positives': after, 'fpr': after / len(texts)})
+                       'false_positives': after, 'fpr': after / len(texts),
+                       'unscored': sum(score is None for score in after_scores)})
     return jsonify(groups=groups, dataset='synthetic', threshold=REJECTION_THRESHOLD,
                    limitation='Przykłady demonstracyjne; nie potwierdzają skuteczności na rzeczywistych danych.',
                    mitigation='Identyczne maskowanie nazw grup w każdym komentarzu.')
@@ -83,14 +99,18 @@ def fairness():
 
 @app.get('/metrics')
 def metrics():
-    labels = [label for _, label in TEST_EXAMPLES]
-    scores = [analyze(text)['score'] for text, _ in TEST_EXAMPLES]
+    results = [(label, analyze(text)['score']) for text, label in TEST_EXAMPLES]
+    evaluated = [(label, score) for label, score in results if score is not None]
+    labels = [label for label, _ in evaluated]
+    scores = [score for _, score in evaluated]
     predictions = [int(score >= THRESHOLD) for score in scores]
     matrix = confusion_matrix(labels, predictions, labels=[0, 1]).tolist()
-    correlation = float(np.corrcoef(labels, scores)[0, 1]) if np.std(scores) > 0 else None
-    return jsonify(accuracy=float(accuracy_score(labels, predictions)),
+    correlation = (float(np.corrcoef(labels, scores)[0, 1])
+                   if len(scores) > 1 and np.std(scores) > 0 and np.std(labels) > 0 else None)
+    return jsonify(accuracy=float(accuracy_score(labels, predictions)) if evaluated else None,
                    correct=sum(a == b for a, b in zip(labels, predictions)),
-                   total=len(labels), confusion_matrix=matrix,
+                   evaluated=len(evaluated), total=len(results),
+                   unscored=len(results) - len(evaluated), confusion_matrix=matrix,
                    pearson_label_score=correlation, classification_threshold=THRESHOLD,
                    dataset='synthetic_holdout',
                    limitation='Mały, syntetyczny zbiór testowy: wynik jest tylko demonstracją.')

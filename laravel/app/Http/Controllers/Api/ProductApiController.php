@@ -105,7 +105,11 @@ class ProductApiController extends Controller
         if (!$request->user()) return response()->json(['message' => 'Zaloguj się.'], 401);
         if (!(bool) $request->user()->is_Admin) return response()->json(['message' => 'Brak uprawnień administratora.'], 403);
 
-        $product->update(['isarchival' => true, 'archivaldate' => now()]);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($product) {
+            $product->update(['isarchival' => true, 'archivaldate' => now()]);
+            \Illuminate\Support\Facades\DB::table('cart_items')->where('product_id', $product->id)->delete();
+            \Illuminate\Support\Facades\DB::table('wishlist_items')->where('product_id', $product->id)->delete();
+        });
         return response()->json(null, 204);
     }
 

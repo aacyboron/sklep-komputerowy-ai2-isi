@@ -355,13 +355,23 @@ class KoszykController extends Controller
                 'created_at' => now(),
             ]);
 
-            foreach ($cartItems as $item) {
+            foreach (collect($cartItems)->sortBy('id') as $item) {
+                $product = DB::table('products')->where('id', $item['id'])
+                    ->where('isarchival', 0)->lockForUpdate()->first();
+                if (!$product || (int) $product->stock_quantity < (int) $item['quantity']) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'items' => 'Produkt jest niedostępny lub brakuje go na stanie.',
+                    ]);
+                }
+                $price = $product->promo_price !== null && (float) $product->promo_price < (float) $product->base_price
+                    ? $product->promo_price : $product->base_price;
                 DB::table('order_items')->insert([
                     'order_id' => $orderId,
                     'product_id' => $item['id'],
                     'quantity' => $item['quantity'],
-                    'unit_price' => $item['price'],
+                    'unit_price' => $price,
                 ]);
+                DB::table('products')->where('id', $item['id'])->decrement('stock_quantity', $item['quantity']);
             }
 
             return $orderId;

@@ -48,7 +48,7 @@
                         </span>
                         <span class="moderation-score">
                             <span class="moderation-label">Toksyczność</span>
-                            <span>{{ isset($analysis['score']) ? number_format((float) $analysis['score'], 2, ',', '') : 'Brak analizy' }}</span>
+                            <span>{{ isset($analysis['score']) ? number_format((float) $analysis['score'], 2, ',', '') : (($analysis['reason'] ?? null) === 'no_features' ? 'Brak pewności' : 'Brak analizy') }}</span>
                         </span>
                         <span class="moderation-chevron" aria-hidden="true">⌄</span>
                     </summary>
@@ -60,7 +60,7 @@
                         @if($status === 'rejected')
                             <p>{{ $review->moderation_source === 'ai' ? 'Ukryte automatycznie przez model.' : 'Ukryte przez administratora.' }}</p>
                         @endif
-                        @if($analysis)
+                        @if(isset($analysis['score']))
                             <p><strong>Wynik analizy:</strong> {{ round($analysis['score'] * 100, 1) }}% — {{ $analysis['toxic'] ? 'możliwa toksyczność' : 'nie wykryto toksyczności' }}.</p>
                             <p><strong>Wpływ słów:</strong> @forelse($analysis['words'] as $word) {{ $word['word'] }} ({{ $word['weight'] }}){{ $loop->last ? '' : ',' }} @empty brak znanych słów @endforelse</p>
                             <div><strong>Podobne przykłady:</strong>
@@ -72,6 +72,8 @@
                                     @endforelse
                                 </ul>
                             </div>
+                        @elseif(($analysis['reason'] ?? null) === 'no_features')
+                            <p>Model nie rozpoznał słów w komentarzu i nie może go ocenić. Decyzję podejmuje administrator.</p>
                         @else
                             <p>Brak analizy. Możesz sprawdzić komentarz ponownie.</p>
                         @endif

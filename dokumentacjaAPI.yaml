@@ -3,10 +3,424 @@ info:
   title: Techblef API
   version: 0.1.0
   description: >-
-    Dokumentacja aktualnie dostępnych operacji API. Pozostałe funkcje sklepu będą dodawane osobno.
+    Dokumentacja operacji API sklepu, uwierzytelniania, zamówień i moderacji.
 servers:
   - url: /api
 paths:
+  /register:
+    post:
+      summary: Samodzielna rejestracja użytkownika
+      tags: [Uwierzytelnianie]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [first_name, last_name, email, password, password_confirmation]
+              properties:
+                first_name: { type: string, minLength: 2, maxLength: 100, example: Jan }
+                last_name: { type: string, minLength: 2, maxLength: 100, example: Kowalski }
+                email: { type: string, format: email, example: jan@example.com }
+                phone: { type: string, nullable: true }
+                password: { type: string, format: password, minLength: 8 }
+                password_confirmation: { type: string, format: password }
+      responses:
+        '201': { description: Konto utworzone }
+        '422': { description: Błędne dane lub adres jest zajęty }
+        '429': { description: Zbyt wiele prób }
+  /password/forgot:
+    post:
+      summary: Wyślij instrukcję resetu hasła
+      description: Odpowiedź jest taka sama, niezależnie od istnienia konta. W konfiguracji log wiadomość trafia do logu aplikacji.
+      tags: [Uwierzytelnianie]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+      responses:
+        '200': { description: Przyjęto żądanie }
+        '422': { description: Błędne dane }
+        '429': { description: Zbyt wiele prób }
+  /password/reset:
+    post:
+      summary: Ustaw nowe hasło za pomocą tokenu
+      tags: [Uwierzytelnianie]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, email, password, password_confirmation]
+              properties:
+                token: { type: string }
+                email: { type: string, format: email }
+                password: { type: string, format: password, minLength: 8 }
+                password_confirmation: { type: string, format: password }
+      responses:
+        '200': { description: Hasło zmienione }
+        '422': { description: Błędne dane albo token wygasł }
+        '429': { description: Zbyt wiele prób }
+  /totp/setup:
+    post:
+      summary: Rozpocznij konfigurację TOTP
+      description: Wymaga hasła. Klucz konfiguracyjny jest zwracany poza trybem lokalnym. Lokalnie działa symulacja.
+      tags: [TOTP]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password]
+              properties:
+                current_password: { type: string, format: password }
+      responses:
+        '200':
+          description: Konfiguracja ważna 10 minut. Sekret i URI należy chronić jak hasło.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      secret: { type: string, nullable: true, description: Klucz do ręcznej konfiguracji }
+                      otpauth_uri: { type: string, nullable: true, description: URI do aplikacji uwierzytelniającej }
+                      simulation: { type: boolean }
+                      expires_in: { type: integer, example: 600 }
+        '401': { description: Brak tokenu }
+        '409': { description: TOTP już włączone }
+        '422': { description: Nieprawidłowe hasło }
+  /totp/confirm:
+    post:
+      summary: Potwierdź i włącz TOTP
+      description: Po włączeniu należy zalogować się ponownie. Lokalnie można użyć dowolnych sześciu cyfr.
+      tags: [TOTP]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, pattern: '^[0-9]{6}$', example: '123456' }
+      responses:
+        '200': { description: TOTP włączone }
+        '401': { description: Brak tokenu }
+        '409': { description: TOTP już włączone }
+        '422': { description: Błędny kod lub wygasła konfiguracja }
+  /totp/disable:
+    post:
+      summary: Wyłącz TOTP
+      description: Po wyłączeniu należy zalogować się ponownie.
+      tags: [TOTP]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password, code]
+              properties:
+                current_password: { type: string, format: password }
+                code: { type: string, pattern: '^[0-9]{6}$', example: '123456' }
+      responses:
+        '200': { description: TOTP wyłączone }
+        '401': { description: Brak tokenu }
+        '422': { description: Nieprawidłowe hasło lub kod }
+  /shipping-methods:
+    get:
+      summary: Lista sposobów dostawy
+      tags: [Zamówienia]
+      responses:
+        '200': { description: Dostępne sposoby dostawy i ich ceny }
+    post:
+      summary: Dodaj sposób dostawy
+      tags: [Zamówienia]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, price]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 100 }
+                price: { type: number, minimum: 0 }
+      responses:
+        '201': { description: Sposób dostawy utworzony }
+        '401': { description: Brak tokenu }
+        '403': { description: Brak uprawnień administratora }
+        '422': { description: Błędne dane }
+  /users/{user}/status:
+    patch:
+      summary: Zmień status konta jako administrator
+      tags: [Użytkownicy]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: user, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [active, suspended, banned] }
+      responses:
+        '200': { description: 'Status zmieniony, zawieszenie trwa 7 dni' }
+        '401': { description: Brak tokenu }
+        '403': { description: Brak uprawnień lub konto administratora }
+        '404': { description: Nie znaleziono konta }
+        '422': { description: Błędne dane }
+  /products/{product}/restore:
+    post:
+      summary: Przywróć produkt z archiwum
+      tags: [Produkty]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: product, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Produkt przywrócony }
+        '401': { description: Brak tokenu }
+        '403': { description: Brak uprawnień administratora }
+        '404': { description: Nie znaleziono produktu }
+        '409': { description: Produkt jest aktywny }
+  /shipping-methods/{method}:
+    patch:
+      summary: Zmień sposób dostawy
+      tags: [Zamówienia]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: method, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, minLength: 2, maxLength: 100 }
+                price: { type: number, minimum: 0 }
+      responses:
+        '200': { description: Sposób dostawy zmieniony }
+        '401': { description: Brak tokenu }
+        '403': { description: Brak uprawnień administratora }
+        '404': { description: Nie znaleziono dostawy }
+        '422': { description: Błędne dane }
+  /attributes:
+    get:
+      summary: Lista atrybutów dla administratora
+      tags: [Atrybuty]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Lista atrybutów }
+        '401': { description: Brak tokenu }
+        '403': { description: Brak uprawnień administratora }
+    post:
+      summary: Dodaj atrybut
+      tags: [Atrybuty]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 100 }
+      responses:
+        '201': { description: Atrybut utworzony }
+        '401': { description: Brak tokenu }
+        '403': { description: Brak uprawnień administratora }
+        '422': { description: Błędne dane }
+  /attributes/{attribute}:
+    patch:
+      summary: Zmień nazwę atrybutu
+      tags: [Atrybuty]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: attribute, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 100 }
+      responses:
+        '200': { description: Atrybut zmieniony }
+        '401': { description: Brak tokenu }
+        '403': { description: Brak uprawnień administratora }
+        '404': { description: Nie znaleziono atrybutu }
+        '422': { description: Błędne dane }
+  /me/addresses:
+    get:
+      summary: Lista własnych adresów
+      tags: [Adresy]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Adresy użytkownika }
+        '401': { description: Brak tokenu }
+    post:
+      summary: Dodaj własny adres
+      tags: [Adresy]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [street, postal_code, city]
+              properties:
+                street: { type: string, example: Ulica 1 }
+                postal_code: { type: string, example: '00-001' }
+                city: { type: string, example: Warszawa }
+                is_default: { type: boolean }
+      responses:
+        '201': { description: Adres zapisany }
+        '401': { description: Brak tokenu }
+        '422': { description: Błędny adres }
+  /me/addresses/{address}:
+    parameters:
+      - { name: address, in: path, required: true, schema: { type: integer } }
+    patch:
+      summary: Edytuj własny adres
+      tags: [Adresy]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                street: { type: string }
+                postal_code: { type: string, example: '00-001' }
+                city: { type: string }
+                is_default: { type: boolean }
+      responses:
+        '200': { description: Adres zmieniony }
+        '401': { description: Brak tokenu }
+        '404': { description: Nie znaleziono własnego adresu }
+        '422': { description: Błędne dane }
+    delete:
+      summary: Usuń własny adres
+      tags: [Adresy]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Adres usunięty }
+        '401': { description: Brak tokenu }
+        '404': { description: Nie znaleziono własnego adresu }
+  /products/{product}/attributes:
+    parameters:
+      - { name: product, in: path, required: true, schema: { type: integer } }
+    get:
+      summary: Odczytaj specyfikację produktu
+      tags: [Produkty]
+      responses:
+        '200': { description: Lista atrybutów i ich wartości }
+        '404': { description: Produkt nie istnieje }
+    put:
+      summary: Zastąp specyfikację produktu jako administrator
+      description: Atrybuty muszą należeć do kategorii produktu. Pusta lista usuwa specyfikację.
+      tags: [Produkty]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [attributes]
+              properties:
+                attributes:
+                  type: array
+                  maxItems: 100
+                  items:
+                    type: object
+                    required: [attribute_id, value]
+                    properties:
+                      attribute_id: { type: integer, example: 1 }
+                      value: { type: string, maxLength: 100, example: '16 GB' }
+      responses:
+        '200': { description: Specyfikacja zapisana }
+        '401': { description: Brak tokenu }
+        '403': { description: Brak uprawnień administratora }
+        '404': { description: Produkt nie istnieje }
+        '422': { description: Nieprawidłowy atrybut lub wartość }
+  /categories/{category}/attributes:
+    put:
+      summary: Zastąp atrybuty przypisane do kategorii
+      tags: [Kategorie]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: category, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [attributes]
+              properties:
+                attributes:
+                  type: array
+                  maxItems: 100
+                  description: Pusta lista usuwa przypisania.
+                  items:
+                    type: object
+                    required: [attribute_id]
+                    properties:
+                      attribute_id: { type: integer }
+                      is_required: { type: boolean }
+      responses:
+        '200': { description: Przypisania zapisane }
+        '401': { description: Brak tokenu }
+        '403': { description: Brak uprawnień administratora }
+        '404': { description: Kategoria nie istnieje }
+        '422': { description: Nieprawidłowy atrybut }
+  /me/comments:
+    get:
+      summary: Lista własnych komentarzy
+      description: Zwraca własne komentarze, również oczekujące i usunięte z widoku publicznego.
+      tags: [Komentarze]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [pending, approved, rejected] } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 50 } }
+      responses:
+        '200': { description: Stronicowana lista własnych komentarzy }
+        '401': { description: Brak tokenu }
+        '422': { description: Nieprawidłowe parametry }
+  /admin/statistics:
+    get:
+      summary: Statystyki i dane do wykresów panelu administratora
+      tags: [Statystyki]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: 'Statystyki sklepu, kont, zamówień i stanów magazynowych' }
+        '401': { description: Brak tokenu }
+        '403': { description: Brak uprawnień administratora }
   /login:
     post:
       summary: Zaloguj się i pobierz token JWT
@@ -37,6 +451,29 @@ paths:
         '200': { description: Dane konta }
         '401': { description: Brak lub błędny token }
         '403': { description: Konto zablokowane }
+    patch:
+      summary: Zmień własne dane
+      description: Zmiana hasła lub e-maila wymaga obecnego hasła. Po zmianie hasła należy zalogować się ponownie.
+      tags: [Uwierzytelnianie]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                first_name: { type: string, minLength: 2, maxLength: 100 }
+                last_name: { type: string, minLength: 2, maxLength: 100 }
+                email: { type: string, format: email }
+                phone: { type: string, nullable: true }
+                current_password: { type: string, format: password }
+                password: { type: string, format: password, minLength: 8 }
+                password_confirmation: { type: string, format: password }
+      responses:
+        '200': { description: Dane zmienione }
+        '401': { description: Brak tokenu }
+        '422': { description: Błędne dane lub hasło }
   /logout:
     post:
       summary: Wyloguj i unieważnij token
@@ -59,6 +496,49 @@ paths:
                 properties:
                   status: { type: string, example: ok }
                   message: { type: string, example: REST API działa }
+  /cart:
+    get:
+      summary: Zobacz własny koszyk
+      tags: [Koszyk]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: 'Produkty, ilości i suma koszyka' }
+        '401': { description: Brak tokenu }
+    delete:
+      summary: Opróżnij własny koszyk
+      tags: [Koszyk]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Koszyk opróżniony }
+        '401': { description: Brak tokenu }
+  /cart/items/{product}:
+    parameters:
+      - { name: product, in: path, required: true, schema: { type: integer } }
+    put:
+      summary: Dodaj produkt lub ustaw jego ilość
+      tags: [Koszyk]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quantity]
+              properties:
+                quantity: { type: integer, minimum: 1, maximum: 100, example: 1 }
+      responses:
+        '200': { description: Ilość zapisana }
+        '401': { description: Brak tokenu }
+        '404': { description: Nie znaleziono produktu }
+        '422': { description: Nieprawidłowa ilość lub brak na stanie }
+    delete:
+      summary: Usuń produkt z własnego koszyka
+      tags: [Koszyk]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Produkt usunięty }
+        '401': { description: Brak tokenu }
   /orders:
     get:
       summary: Lista dostępnych zamówień
@@ -66,12 +546,53 @@ paths:
       tags: [Zamówienia]
       security: [{ bearerAuth: [] }]
       parameters:
+        - { name: search, in: query, schema: { type: string, maxLength: 100 }, description: Imię lub nazwisko odbiorcy }
+        - { name: status, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: sort, in: query, schema: { type: string, enum: [newest, oldest], default: newest } }
         - { name: page, in: query, schema: { type: integer, minimum: 1 } }
         - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 12 } }
       responses:
         '200': { description: Stronicowana lista zamówień }
         '401': { description: Brak logowania }
         '422': { description: Nieprawidłowe parametry }
+    post:
+      summary: Złóż zamówienie
+      description: Wymaga JWT. Serwer sprawdza produkty i stan, oblicza ceny i zmniejsza ilości kupionych produktów w koszyku użytkownika. Płatność jest symulowana. Dostawa kurierem wymaga adresu, a do punktu odbioru wymaga pickup_point_info.
+      tags: [Zamówienia]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [recipient_first_name, recipient_last_name, recipient_phone, shipping_method_id, payment_method, terms_accepted, items]
+              properties:
+                recipient_first_name: { type: string, example: Jan }
+                recipient_last_name: { type: string, example: Kowalski }
+                recipient_phone: { type: string, example: '123456789' }
+                shipping_method_id: { type: integer, example: 1 }
+                payment_method: { type: string, enum: [blik, card, cod] }
+                terms_accepted: { type: boolean, example: true }
+                street: { type: string, nullable: true }
+                postal_code: { type: string, nullable: true }
+                city: { type: string, nullable: true }
+                pickup_point_info: { type: string, nullable: true }
+                items:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items:
+                    type: object
+                    required: [product_id, quantity]
+                    properties:
+                      product_id: { type: integer, example: 1 }
+                      quantity: { type: integer, minimum: 1, maximum: 100, example: 1 }
+      responses:
+        '201': { description: Zamówienie złożone }
+        '401': { description: Brak tokenu }
+        '422': { description: Nieprawidłowe dane lub brak produktu na stanie }
+        '429': { description: Zbyt wiele żądań }
   /orders/{order}:
     get:
       summary: Szczegóły dostępnego zamówienia i pozycje
@@ -84,6 +605,36 @@ paths:
         '200': { description: Dane zamówienia i jego pozycje }
         '401': { description: Brak logowania }
         '404': { description: Zamówienie nie istnieje lub nie jest dostępne }
+    patch:
+      summary: Zmień dane zamówienia jako administrator
+      tags: [Zamówienia]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: order, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tracking_status: { type: string, nullable: true, maxLength: 100 }
+                shipping_method_id: { type: integer, nullable: true }
+                shipping_cost: { type: number, nullable: true, minimum: 0 }
+                payment_method: { type: string, nullable: true }
+                pickup_point_info: { type: string, nullable: true }
+                shipping_first_name: { type: string, nullable: true }
+                shipping_last_name: { type: string, nullable: true }
+                shipping_phone: { type: string, nullable: true }
+                shipping_street: { type: string, nullable: true }
+                shipping_city: { type: string, nullable: true }
+                shipping_postal_code: { type: string, nullable: true }
+      responses:
+        '200': { description: Zamówienie zmienione }
+        '401': { description: Brak tokenu }
+        '403': { description: Brak uprawnień administratora }
+        '404': { description: Nie znaleziono zamówienia }
+        '422': { description: Błędne dane }
   /users:
     get:
       summary: Lista użytkowników dla administratora
@@ -91,6 +642,8 @@ paths:
       security: [{ bearerAuth: [] }]
       parameters:
         - { name: search, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: is_admin, in: query, schema: { type: boolean } }
+        - { name: sort, in: query, schema: { type: string, enum: [id_desc, name, email], default: id_desc } }
         - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 12 } }
       responses:
         '200': { description: Stronicowana lista użytkowników }
@@ -133,7 +686,7 @@ paths:
         '403': { description: Brak uprawnień administratora }
         '404': { description: Użytkownik nie istnieje }
     patch:
-      summary: Edytuj zwykłego użytkownika jako administrator
+      summary: Edytuj użytkownika lub jego rolę jako administrator
       tags: [Użytkownicy]
       security: [{ bearerAuth: [] }]
       requestBody:
@@ -148,10 +701,11 @@ paths:
                 first_name: { type: string, minLength: 2, maxLength: 100 }
                 last_name: { type: string, minLength: 2, maxLength: 100 }
                 phone: { type: string, nullable: true, maxLength: 20 }
+                is_admin: { type: boolean, description: Nie można odebrać sobie uprawnień administratora }
       responses:
         '200': { description: Dane użytkownika zmienione }
         '401': { description: Brak logowania }
-        '403': { description: Brak uprawnień lub konto administratora }
+        '403': { description: Brak uprawnień lub próba odebrania sobie uprawnień }
         '404': { description: Użytkownik nie istnieje }
         '422': { description: Błędne dane }
     delete:
@@ -291,9 +845,12 @@ paths:
     parameters:
       - { name: product, in: path, required: true, schema: { type: integer }, description: Identyfikator produktu }
     get:
-      summary: Lista komentarzy produktu
+      summary: Lista zatwierdzonych komentarzy produktu
       tags: [Komentarze]
       parameters:
+        - { name: search, in: query, schema: { type: string, maxLength: 100 }, description: Wyszukiwanie w treści komentarza }
+        - { name: rating, in: query, schema: { type: integer, minimum: 1, maximum: 5 } }
+        - { name: sort, in: query, schema: { type: string, enum: [newest, oldest, rating_high, rating_low], default: newest } }
         - { name: page, in: query, schema: { type: integer, minimum: 1 } }
         - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 12 } }
       responses:
@@ -313,7 +870,7 @@ paths:
         '422': { description: Nieprawidłowe parametry }
     post:
       summary: Dodaj opinię do produktu
-      description: Wymaga tokenu JWT zalogowanego użytkownika. Jedna opinia na użytkownika i produkt.
+      description: Wymaga tokenu JWT. Można dodać wiele opinii. Wynik moderacji decyduje o publikacji, odrzuceniu lub kolejce administratora.
       tags: [Komentarze]
       security: [{ bearerAuth: [] }]
       requestBody:
@@ -325,7 +882,6 @@ paths:
         '201': { description: Dodano opinię }
         '401': { description: Użytkownik niezalogowany }
         '404': { description: Produkt nie istnieje }
-        '409': { description: Opinia użytkownika już istnieje }
         '422': { description: Nieprawidłowe dane }
   /products/{product}/comments/{comment}:
     parameters:
@@ -346,7 +902,7 @@ paths:
         '404': { description: Produkt lub komentarz nie istnieje }
     patch:
       summary: Edytuj własną opinię
-      description: Wymaga tokenu JWT zalogowanego użytkownika.
+      description: Wymaga tokenu JWT. Po edycji opinia jest ponownie analizowana.
       tags: [Komentarze]
       security: [{ bearerAuth: [] }]
       requestBody:
@@ -375,6 +931,57 @@ paths:
         '401': { description: Użytkownik niezalogowany }
         '403': { description: Brak uprawnień }
         '404': { description: Produkt lub komentarz nie istnieje }
+  /moderation/audits:
+    get:
+      summary: Historia decyzji moderatorów
+      description: Dostępna wyłącznie administratorowi; zawiera również kopię treści usuniętej opinii.
+      tags: [Moderacja]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200': { description: Stronicowana historia decyzji }
+        '401': { description: Użytkownik niezalogowany }
+        '403': { description: Wymagane uprawnienia administratora }
+  /moderation/reviews:
+    get:
+      summary: Lista opinii do moderacji
+      description: Dostępna wyłącznie administratorowi. Zwraca wyniki analizy, gdy są dostępne.
+      tags: [Moderacja]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [pending, approved, rejected], default: pending } }
+        - { name: search, in: query, schema: { type: string, maxLength: 100 }, description: 'Treść komentarza, nazwa produktu lub e-mail autora' }
+        - { name: sort, in: query, schema: { type: string, enum: [newest, oldest, comment], default: newest } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 50 } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200': { description: Stronicowana lista opinii }
+        '401': { description: Użytkownik niezalogowany }
+        '403': { description: Wymagane uprawnienia administratora }
+  /moderation/reviews/{review}/decision:
+    post:
+      summary: Decyzja administratora o opinii
+      tags: [Moderacja]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: review, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approve, delete, reanalyze] }
+      responses:
+        '200': { description: Zapisano decyzję lub ponowiono analizę }
+        '401': { description: Użytkownik niezalogowany }
+        '403': { description: Wymagane uprawnienia administratora }
+        '404': { description: Nie znaleziono opinii }
+        '422': { description: Nieprawidłowa decyzja }
+        '503': { description: Usługa analizy jest niedostępna }
   /categories:
     get:
       summary: Lista kategorii
@@ -390,6 +997,25 @@ paths:
                   data:
                     type: array
                     items: { $ref: '#/components/schemas/Category' }
+    post:
+      summary: Dodaj kategorię jako administrator
+      tags: [Produkty]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 100 }
+      responses:
+        '201': { description: Utworzono }
+        '401': { description: Brak tokenu }
+        '403': { description: Brak uprawnień administratora }
+        '409': { description: Nazwa już istnieje }
+        '422': { description: Błędne dane }
   /categories/{category}:
     get:
       summary: Szczegóły kategorii i jej atrybuty
@@ -421,6 +1047,25 @@ paths:
                   data:
                     type: array
                     items: { $ref: '#/components/schemas/NamedCount' }
+    post:
+      summary: Dodaj markę jako administrator
+      tags: [Produkty]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 100 }
+      responses:
+        '201': { description: Utworzono }
+        '401': { description: Brak tokenu }
+        '403': { description: Brak uprawnień administratora }
+        '409': { description: Nazwa już istnieje }
+        '422': { description: Błędne dane }
 components:
   securitySchemes:
     bearerAuth:
@@ -437,6 +1082,7 @@ components:
         rating: { type: integer, minimum: 1, maximum: 5 }
         comment: { type: string, nullable: true }
         created_at: { type: string, nullable: true }
+        moderation_status: { type: string, enum: [pending, approved, rejected] }
     CommentCreate:
       type: object
       required: [rating]

@@ -30,6 +30,18 @@ class CommentApiController extends Controller
         ];
     }
 
+    public function mine(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'status' => ['nullable', 'in:pending,approved,rejected'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
+        ]);
+        $query = DB::table('reviews')->where('user_id', $request->user()->id);
+        if (!empty($data['status'])) $query->where('moderation_status', $data['status']);
+        $reviews = $query->orderByDesc('id')->paginate($data['per_page'] ?? 12)->withQueryString();
+        return response()->json($reviews->through(fn ($review) => $this->format($review)));
+    }
+
     public function index(Request $request, Product $product): JsonResponse
     {
         $data = $request->validate([

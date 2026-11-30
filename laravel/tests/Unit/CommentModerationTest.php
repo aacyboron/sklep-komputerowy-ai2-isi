@@ -18,6 +18,7 @@ class CommentModerationTest extends TestCase
     public function test_missing_invalid_and_unknown_analysis_waits_for_admin(): void
     {
         $this->assertSame('pending', CommentModeration::statusFor(null));
+        $this->assertSame('pending', CommentModeration::statusFor(['score' => null, 'words' => [], 'reason' => 'no_features']));
         $this->assertSame('pending', CommentModeration::statusFor(['score' => 0.1, 'words' => []]));
         $this->assertSame('pending', CommentModeration::statusFor(['score' => 1.2, 'words' => [['word' => 'test']]]));
     }

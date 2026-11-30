@@ -18,10 +18,14 @@ class CommentModeration
                 ['text' => $comment]
             );
             $result = $response->json();
+            if (!$response->successful() || !is_array($result) || !isset($result['words']) || !is_array($result['words'])) {
+                return null;
+            }
             $score = $result['score'] ?? null;
-            if (!$response->successful() || !is_array($result) || !is_numeric($score)
-                || (float) $score < 0 || (float) $score > 1 || !isset($result['words'])
-                || !is_array($result['words'])) {
+            $unknown = array_key_exists('score', $result) && $score === null
+                && ($result['reason'] ?? null) === 'no_features' && $result['words'] === [];
+            $validScore = is_numeric($score) && (float) $score >= 0 && (float) $score <= 1;
+            if (!$unknown && !$validScore) {
                 return null;
             }
             return json_encode($result, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);

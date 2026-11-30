@@ -20,6 +20,8 @@ services:
     restart: unless-stopped
     env_file:
       - ./laravel/.env
+    environment:
+      MODERATION_URL: http://moderacja:5005
     volumes:
       - laravel-storage:/var/www/storage
       - product-images:/var/www/public/images/products
@@ -31,6 +33,13 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+
+  moderacja:
+    build:
+      context: ./moderacja
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MODERATION_PORT:-5005}:5005"
 
   postgres:
     image: postgres:18-alpine

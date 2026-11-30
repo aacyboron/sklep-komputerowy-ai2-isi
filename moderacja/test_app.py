@@ -31,7 +31,25 @@ class ModerationTest(unittest.TestCase):
         self.assertEqual(result.json['total'], len(TEST_EXAMPLES))
         self.assertGreaterEqual(result.json['accuracy'], 0)
         self.assertLessEqual(result.json['accuracy'], 1)
-        self.assertEqual(sum(map(sum, result.json['confusion_matrix'])), len(TEST_EXAMPLES))
+        self.assertEqual(sum(map(sum, result.json['confusion_matrix'])), result.json['evaluated'])
+        self.assertEqual(result.json['evaluated'] + result.json['unscored'], len(TEST_EXAMPLES))
+
+    def test_new_vocabulary_and_unknown_text(self):
+        positive = analyze('super myszka')
+        toxic = analyze('Chujowy przedmiot')
+        self.assertIsNotNone(positive['score'])
+        self.assertIsNotNone(toxic['score'])
+        self.assertLessEqual(positive['score'], 0.3)
+        self.assertGreaterEqual(toxic['score'], 0.5)
+        self.assertGreater(toxic['score'], positive['score'])
+        self.assertTrue(positive['words'])
+        self.assertTrue(toxic['words'])
+        unknown = self.client.post('/analyze', json={'text': 'xyzzy qwerty'})
+        self.assertEqual(unknown.status_code, 200)
+        self.assertIsNone(unknown.json['score'])
+        self.assertIsNone(unknown.json['toxic'])
+        self.assertEqual(unknown.json['reason'], 'no_features')
+        self.assertEqual(unknown.json['words'], [])
 
     def test_invalid_requests(self):
         self.assertEqual(self.client.post('/analyze', json={'text': ''}).status_code, 422)
