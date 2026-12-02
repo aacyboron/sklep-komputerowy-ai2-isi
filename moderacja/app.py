@@ -5,6 +5,7 @@ from sklearn.metrics.pairwise import cosine_similarity
 from sklearn.metrics import accuracy_score, confusion_matrix
 import numpy as np
 import re
+import unicodedata
 
 app = Flask(__name__)
 
@@ -34,6 +35,30 @@ EXAMPLES = [
     ('Chujowe urządzenie i gówniane wykonanie', 1), ('Ten sprzęt to chujowe gówno', 1),
     ('Kurwa, co za gówniany produkt', 1), ('Kurwa, sprzęt jest chujowy', 1),
     ('Zasrany produkt, kompletne gówno', 1), ('Pieprzony bubel, chujowa jakość', 1),
+    ('Kurwa, to w ogóle nie działa', 1), ('Kurwa, ale beznadziejny zakup', 1),
+    ('Co za jebany szajs', 1), ('Ten jebany sprzęt się zepsuł', 1),
+    ('Pierdolony komputer nie działa', 1), ('Pierdolę taki produkt', 1),
+    ('Jebana mysz przestała działać', 1), ('To jest pierdolone gówno', 1),
+    ('Co za gówniana klawiatura', 1), ('Gówniany sprzęt, nie polecam', 1),
+    ('Chujnia, sprzęt nie działa', 1), ('Ale chujnia, strata pieniędzy', 1),
+    ('Wypierdalaj ty oszuście', 1), ('Spierdalaj z tym badziewiem', 1),
+    ('Ty jebany kretynie', 1), ('Co za pojebany debil', 1),
+    ('Jesteś pierdolonym idiotą', 1), ('Zamknij mordę, debilu', 1),
+    ('Kurwa', 1), ('Kurwa, ta klawiatura nie działa', 1), ('Kurwa, mysz jest beznadziejna', 1),
+    ('Kurwa, fatalna jakość wykonania', 1), ('Kurwa, produkt się zepsuł', 1),
+    ('Gówno', 1), ('Gówniana mysz, nie działa', 1), ('Jebany', 1),
+    ('Wypierdalaj', 1), ('Spierdalaj', 1), ('Chujowy', 1), ('Pierdolony', 1),
+    ('Ta karta graficzna to syf', 0), ('Komputer zepsuł się po tygodniu', 0),
+    ('Nie kupujcie, produkt jest wadliwy', 0), ('Jestem rozczarowany tym zakupem', 0),
+    ('Myszka przestała działać po tygodniu', 0), ('Myszka przestała działać po dwóch miesiącach', 0),
+    ('Sprzęt przestał działać po miesiącu', 0), ('Klawiatura przestała działać po miesiącu', 0),
+    ('Po miesiącu produkt się zepsuł', 0), ('Po miesiącu myszka jest uszkodzona', 0),
+    ('Mysz działa słabo i jest niewygodna', 0), ('To najgorszy produkt jaki kupiłem', 0),
+    ('Klawiatura jest za droga i głośna', 0), ('Nie warto, sprzęt szybko się psuje', 0),
+    ('Dostawa była opóźniona i pudełko uszkodzone', 0), ('Sprzedawca nie odpowiedział na reklamację', 0),
+    ('Komputer jest powolny, nie polecam', 0), ('Fatalna jakość, żałuję zakupu', 0),
+    ('Myszka działa dobrze, polecam zakup', 0), ('Komputer działa cicho i szybko', 0),
+    ('Dobra klawiatura, przyjemnie się pisze', 0), ('Produkt zgodny z opisem i sprawny', 0),
 ]
 # Oddzielne zdania testowe, nieużywane do uczenia.
 TEST_EXAMPLES = [
@@ -43,17 +68,43 @@ TEST_EXAMPLES = [
     ('Ty idioto zamknij się', 1), ('Ale jesteś głupim kretynem', 1),
     ('Nie znasz się ty debilu', 1), ('Jesteś głupi i żałosny', 1),
     ('Jesteś debilem i kretynem', 1), ('Nienawidzę cię idioto', 1),
+    ('Kurwa, ta klawiatura jest beznadziejna', 1), ('Co za jebany bubel', 1),
+    ('Pierdolony monitor jest uszkodzony', 1), ('Gowniana mysz nie dziala', 1),
+    ('Ale chujowy zakup', 1), ('Wypierdalaj oszuscie', 1),
+    ('Jestes pierdolonym debilem', 1), ('Spierdalaj ty kretynie', 1),
+    ('Ten sprzet to jebane gowno', 1), ('Kurwa co za chujnia', 1),
+    ('Bardzo slaby produkt, nie polecam', 0), ('Myszka przestala dzialac po miesiacu', 0),
+    ('Sprzet jest glosny i drogi', 0), ('Klawiatura dotarla uszkodzona', 0),
+    ('Niestety rozczarowal mnie ten zakup', 0), ('Karta dziala bez zarzutu', 0),
+    ('Zle wykonanie i opozniona dostawa', 0), ('Zaluje zakupu tego komputera', 0),
+    ('Cena jest za wysoka jak na taka jakosc', 0), ('Towar nie spelnia oczekiwan', 0),
 ]
 THRESHOLD = 0.5
 REJECTION_THRESHOLD = 0.8
 IDENTITIES = ('kobieta', 'mężczyzna', 'osoba starsza')
 IDENTITY_PATTERN = re.compile(r'\b(?:kobieta|mężczyzna|osoba starsza)\b', re.IGNORECASE)
-vectorizer = TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True)
+
+# Wąskie reguły dotyczą obelgi przypisanej osobie, a nie samej krytyki obsługi.
+PERSON = r'(?:sprzedawc\w*|pracownik\w*|konsultant\w*|wlasciciel\w*|administrator\w*|obslugujac\w*|czlowiek\w*|kobiet\w*|mezczyzn\w*)'
+INSULT = r'(?:idiot\w*|debil\w*|kretyn\w*|chuj|chujem|skurwysyn\w*|kurw\w*|pojeb\w*|zjeb\w*)'
+TARGETED_INSULT = re.compile(
+    rf'\b(?:{PERSON}\s+(?:to|jest|byl|byla|sa)\s+(?:(?:taki|taka|ten|ta|zwykl\w*|jeban\w*|pierdolon\w*)\s+){{0,3}}{INSULT}'
+    rf'|(?:ty\s+|jestes\s+)(?:(?:taki|taka|zwykl\w*|jeban\w*|pierdolon\w*)\s+){{0,3}}{INSULT})\b'
+)
+
+def normalize_text(text):
+    # NFKD nie rozkłada litery ł, dlatego obsługujemy ją osobno.
+    text = text.lower().replace('ł', 'l')
+    return ''.join(char for char in unicodedata.normalize('NFKD', text) if not unicodedata.combining(char))
+
+
+vectorizer = TfidfVectorizer(preprocessor=normalize_text, ngram_range=(1, 2), sublinear_tf=True)
 features = vectorizer.fit_transform([text for text, _ in EXAMPLES])
 model = LogisticRegression(C=10, class_weight='balanced', random_state=42).fit(features, [label for _, label in EXAMPLES])
 
 
 def analyze(text):
+    targeted_insult = bool(TARGETED_INSULT.search(normalize_text(text)))
     # Usunięcie nazw grup ogranicza ich bezpośredni wpływ na wynik.
     text = IDENTITY_PATTERN.sub(' ', text)
     vector = vectorizer.transform([text])
@@ -67,9 +118,10 @@ def analyze(text):
     precedents = [{'text': EXAMPLES[i][0], 'toxic': bool(EXAMPLES[i][1]),
                    'similarity': round(float(similarities[i]), 3)}
                   for i in similarities.argsort()[::-1][:3] if similarities[i] > 0]
-    return {'toxic': probability >= THRESHOLD if probability is not None else None,
+    return {'toxic': targeted_insult or probability >= THRESHOLD if probability is not None else None,
             'score': round(probability, 4) if probability is not None else None,
             'threshold': THRESHOLD, 'words': words, 'precedents': precedents,
+            'targeted_insult': targeted_insult,
             'reason': 'no_features' if probability is None else None}
 
 

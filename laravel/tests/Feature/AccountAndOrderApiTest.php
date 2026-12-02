@@ -49,6 +49,22 @@ class AccountAndOrderApiTest extends TestCase
         });
         Schema::create('order_items', function (Blueprint $t) { $t->id(); $t->integer('order_id'); $t->integer('product_id'); $t->integer('quantity'); $t->decimal('unit_price'); });
         Schema::create('cart_items', function (Blueprint $t) { $t->id(); $t->integer('user_id'); $t->integer('product_id'); $t->integer('quantity'); });
+        Schema::create('reviews', function (Blueprint $t) { $t->id(); $t->integer('user_id'); $t->string('moderation_status'); });
+        Schema::create('moderation_audits', function (Blueprint $t) { $t->id(); $t->integer('review_id'); $t->text('comment_snapshot')->nullable(); });
+    }
+
+    public function test_only_owner_can_delete_rejected_review(): void
+    {
+        $owner = User::create(['email' => 'owner@example.com', 'password_hash' => Hash::make('Password123')]);
+        $other = User::create(['email' => 'other@example.com', 'password_hash' => Hash::make('Password123')]);
+        DB::table('reviews')->insert(['id' => 1, 'user_id' => $owner->id, 'moderation_status' => 'rejected']);
+        DB::table('reviews')->insert(['id' => 2, 'user_id' => $owner->id, 'moderation_status' => 'approved']);
+        DB::table('moderation_audits')->insert(['review_id' => 1, 'comment_snapshot' => 'Komentarz']);
+        $this->actingAs($other)->delete('/profil/usuniete-komentarze/1')->assertNotFound();
+        $this->actingAs($owner)->delete('/profil/usuniete-komentarze/2')->assertNotFound();
+        $this->actingAs($owner)->delete('/profil/usuniete-komentarze/1')->assertRedirect(route('profile.rejected-reviews'));
+        $this->assertDatabaseMissing('reviews', ['id' => 1]);
+        $this->assertDatabaseHas('moderation_audits', ['review_id' => 1, 'comment_snapshot' => null]);
     }
 
     public function test_registration_and_password_reset(): void

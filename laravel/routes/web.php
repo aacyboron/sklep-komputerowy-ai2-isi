@@ -99,5 +99,6 @@ Route::get('/api-docs/openapi.yaml', fn () => response()->file(resource_path('do
         Route::post('/profil/totp/disable', [TotpController::class, 'disable'])->middleware('throttle:5,1')->name('totp.disable');
         Route::get('/profil', [ProfileController::class, 'index'])->name('profil');
         Route::get('/profil/usuniete-komentarze', [ProductPageController::class, 'rejectedReviews'])->name('profile.rejected-reviews');
+        Route::delete('/profil/usuniete-komentarze/{review}', [ProductPageController::class, 'deleteRejectedReview'])->whereNumber('review')->middleware('throttle:10,1')->name('profile.rejected-reviews.delete');
         Route::post('/profil', [ProfileController::class, 'update'])->middleware('throttle:10,1')->name('profil.update');
         });

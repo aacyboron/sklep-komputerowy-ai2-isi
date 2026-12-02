@@ -13,6 +13,8 @@ class CommentModerationTest extends TestCase
         $this->assertSame('approved', CommentModeration::statusFor(['score' => 0.2, 'words' => $words]));
         $this->assertSame('pending', CommentModeration::statusFor(['score' => 0.7, 'words' => $words]));
         $this->assertSame('rejected', CommentModeration::statusFor(['score' => 0.9, 'words' => $words]));
+        $this->assertSame('rejected', CommentModeration::statusFor(['score' => 0.4, 'words' => $words, 'targeted_insult' => true]));
+        $this->assertSame('pending', CommentModeration::statusFor(['score' => 0.4, 'words' => $words, 'targeted_insult' => false]));
     }
 
     public function test_missing_invalid_and_unknown_analysis_waits_for_admin(): void

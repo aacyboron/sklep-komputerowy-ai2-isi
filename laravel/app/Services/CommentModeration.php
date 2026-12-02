@@ -56,6 +56,7 @@ class CommentModeration
         $score = (float) $analysis['score'];
         return match (true) {
             $score < 0 || $score > 1 => 'pending',
+            ($analysis['targeted_insult'] ?? false) === true => 'rejected',
             $score <= 0.3 => 'approved',
             $score >= 0.8 => 'rejected',
             default => 'pending',

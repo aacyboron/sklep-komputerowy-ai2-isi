@@ -51,10 +51,35 @@ class ModerationTest(unittest.TestCase):
         self.assertEqual(unknown.json['reason'], 'no_features')
         self.assertEqual(unknown.json['words'], [])
 
+    def test_polish_characters_and_profanity(self):
+        for with_accents, without_accents in [
+            ('Gówniany sprzęt, nie polecam', 'Gowniany sprzet, nie polecam'),
+            ('Mysz działa słabo i jest niewygodna', 'Mysz dziala slabo i jest niewygodna'),
+        ]:
+            self.assertEqual(analyze(with_accents)['score'], analyze(without_accents)['score'])
+        for text in ['Kurwa, ta klawiatura jest beznadziejna', 'Gowniana mysz nie dziala', 'Wypierdalaj oszuscie']:
+            self.assertTrue(analyze(text)['toxic'], text)
+        for text in ['Bardzo slaby produkt, nie polecam', 'Myszka przestala dzialac po miesiacu']:
+            self.assertFalse(analyze(text)['toxic'], text)
+
     def test_invalid_requests(self):
         self.assertEqual(self.client.post('/analyze', json={'text': ''}).status_code, 422)
         self.assertEqual(self.client.post('/analyze', json={'text': 'a' * 2001}).status_code, 422)
         self.assertEqual(self.client.post('/analyze', json={}).status_code, 422)
+
+    def test_targeted_insults_and_service_criticism(self):
+        for text in ['sprzedawca to idiota i chuj', 'Sprzedawca jest debilem',
+                     'pracownik to kretyn', 'Jestes pierdolonym debilem', 'Ty idioto']:
+            with self.subTest(text=text):
+                result = analyze(text)
+                self.assertTrue(result['targeted_insult'])
+                self.assertTrue(result['toxic'])
+                self.assertIsNotNone(result['score'])
+                self.assertTrue(result['words'])
+        for text in ['Sprzedawca nie odpowiedział na reklamację', 'Obsługa była fatalna',
+                     'Sprzedawca nazwał mnie idiotą', 'Sprzęt jest beznadziejny']:
+            with self.subTest(text=text):
+                self.assertFalse(analyze(text)['targeted_insult'])
 
     def test_fairness_examples_and_masking(self):
         result = self.client.get('/fairness')

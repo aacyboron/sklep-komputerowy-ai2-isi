@@ -218,9 +218,22 @@ class ProductPageController extends Controller
     {
         $reviews = DB::table('reviews as r')->leftJoin('products as p', 'p.id', '=', 'r.product_id')
             ->where('r.user_id', $request->user()->id)->where('r.moderation_status', 'rejected')
-            ->orderByDesc('r.id')->select('r.comment', 'r.rating', 'r.created_at', 'p.name as product_name')
+            ->orderByDesc('r.id')->select('r.id', 'r.comment', 'r.rating', 'r.created_at', 'p.name as product_name')
             ->paginate(15);
         return view('profile.rejected-reviews', compact('reviews'));
+    }
+
+    public function deleteRejectedReview(Request $request, int $review): RedirectResponse
+    {
+        DB::transaction(function () use ($request, $review) {
+            $query = DB::table('reviews')->where('id', $review)
+                ->where('user_id', $request->user()->id)->where('moderation_status', 'rejected');
+            abort_unless((clone $query)->lockForUpdate()->exists(), 404);
+            DB::table('moderation_audits')->where('review_id', $review)->update(['comment_snapshot' => null]);
+            $query->delete();
+        });
+
+        return redirect()->route('profile.rejected-reviews')->with('success', 'Komentarz został trwale usunięty.');
     }
 
     private function validatedReview(Request $request): array

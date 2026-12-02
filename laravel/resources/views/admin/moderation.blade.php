@@ -60,6 +60,9 @@
                         @if($status === 'rejected')
                             <p>{{ $review->moderation_source === 'ai' ? 'Ukryte automatycznie przez model.' : 'Ukryte przez administratora.' }}</p>
                         @endif
+                        @if(!empty($analysis['targeted_insult']))
+                            <p><strong>Powód odrzucenia:</strong> wykryto bezpośrednią obelgę skierowaną do osoby.</p>
+                        @endif
                         @if(isset($analysis['score']))
                             <p><strong>Wynik analizy:</strong> {{ round($analysis['score'] * 100, 1) }}% — {{ $analysis['toxic'] ? 'możliwa toksyczność' : 'nie wykryto toksyczności' }}.</p>
                             <p><strong>Wpływ słów:</strong> @forelse($analysis['words'] as $word) {{ $word['word'] }} ({{ $word['weight'] }}){{ $loop->last ? '' : ',' }} @empty brak znanych słów @endforelse</p>
