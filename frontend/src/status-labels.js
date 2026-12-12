@@ -1,0 +1,2 @@
+export const reviewStatusLabel = value => ({ pending: 'Oczekująca na sprawdzenie', approved: 'Opublikowana', rejected: 'Odrzucona' }[value] || 'Nieznany status');
+export const orderStatusLabel = value => ({ pending: 'Oczekujące', processing: 'W realizacji', completed: 'Zrealizowane', cancelled: 'Anulowane', canceled: 'Anulowane', shipped: 'Wysłane', delivered: 'Dostarczone', paid: 'Opłacone' }[value] || value);

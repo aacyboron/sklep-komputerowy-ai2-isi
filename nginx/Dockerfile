@@ -1,17 +1,18 @@
 FROM node:24-alpine AS assets
 
-WORKDIR /var/www
+WORKDIR /frontend
 
-COPY ./laravel/package*.json ./
+COPY ./frontend/package*.json ./
 RUN npm ci
 
-COPY ./laravel ./
+COPY ./frontend ./
 RUN npm run build
 
 FROM nginx:alpine
 
 COPY ./nginx/nginx.conf /etc/nginx/nginx.conf
-COPY --from=assets /var/www/public /var/www/public
+COPY ./backend/public /var/www/public
+COPY --from=assets /backend/public/spa /var/www/public/spa
 
 WORKDIR /var/www/public
 

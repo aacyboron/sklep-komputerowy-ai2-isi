@@ -1,11 +1,11 @@
 FROM node:24-alpine AS assets
 
-WORKDIR /var/www
+WORKDIR /frontend
 
-COPY ./laravel/package*.json ./
+COPY ./frontend/package*.json ./
 RUN npm ci
 
-COPY ./laravel ./
+COPY ./frontend ./
 RUN npm run build
 
 FROM php:8.5-fpm AS builder
@@ -26,7 +26,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /var/www
 
-COPY ./laravel /var/www
+COPY ./backend /var/www
 
 RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer \
     && composer install --no-dev --optimize-autoloader --no-interaction --no-progress --prefer-dist
@@ -50,13 +50,13 @@ RUN curl -fsSL -o /usr/local/bin/php-fpm-healthcheck \
 COPY ./php-fpm/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
 
-COPY ./laravel/storage /var/www/storage-init
-COPY ./laravel/public/images/products /var/www/product-images-init
+COPY ./backend/storage /var/www/storage-init
+COPY ./backend/public/images/products /var/www/product-images-init
 
 COPY --from=builder /usr/local/lib/php/extensions/ /usr/local/lib/php/extensions/
 COPY --from=builder /usr/local/etc/php/conf.d/ /usr/local/etc/php/conf.d/
 COPY --from=builder /var/www /var/www
-COPY --from=assets /var/www/public/build /var/www/public/build
+COPY --from=assets /backend/public/spa /var/www/public/spa
 
 RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 

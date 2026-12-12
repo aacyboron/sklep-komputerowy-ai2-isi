@@ -8,7 +8,7 @@ import secrets
 
 root = Path(__file__).resolve().parent
 root_env = root / '.env'
-app_env = root / 'laravel' / '.env'
+app_env = root / 'backend' / '.env'
 
 
 def create_if_missing(path, contents):
@@ -24,7 +24,7 @@ if create_if_missing(root_env, (root / '.env.example').read_text(encoding='utf-8
     print('Utworzono .env z .env.example.')
 
 if not app_env.exists():
-    contents = (root / 'laravel' / '.env.example').read_text(encoding='utf-8')
+    contents = (root / 'backend' / '.env.example').read_text(encoding='utf-8')
     values = {
         'APP_KEY': 'base64:' + base64.b64encode(secrets.token_bytes(32)).decode('ascii'),
         'JWT_SECRET': secrets.token_hex(32),
@@ -40,4 +40,4 @@ if not app_env.exists():
     for name, value in values.items():
         contents = re.sub(rf'^{name}=.*$', lambda match: f'{name}={value}', contents, flags=re.MULTILINE)
     if create_if_missing(app_env, contents):
-        print('Utworzono laravel/.env i wygenerowano klucze aplikacji.')
+        print('Utworzono backend/.env i wygenerowano klucze aplikacji.')

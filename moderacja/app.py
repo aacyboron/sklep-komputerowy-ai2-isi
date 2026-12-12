@@ -2,10 +2,12 @@ from flask import Flask, jsonify, request
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics.pairwise import cosine_similarity
-from sklearn.metrics import accuracy_score, confusion_matrix
+from sklearn.metrics import accuracy_score, confusion_matrix, precision_score, recall_score, f1_score
 import numpy as np
 import re
 import unicodedata
+import csv
+from pathlib import Path
 
 app = Flask(__name__)
 
@@ -80,7 +82,8 @@ TEST_EXAMPLES = [
     ('Cena jest za wysoka jak na taka jakosc', 0), ('Towar nie spelnia oczekiwan', 0),
 ]
 THRESHOLD = 0.5
-REJECTION_THRESHOLD = 0.8
+REJECTION_THRESHOLD = 0.70
+DATA_DIR = Path(__file__).resolve().parent / "data"
 IDENTITIES = ('kobieta', 'mężczyzna', 'osoba starsza')
 IDENTITY_PATTERN = re.compile(r'\b(?:kobieta|mężczyzna|osoba starsza)\b', re.IGNORECASE)
 
@@ -98,13 +101,41 @@ def normalize_text(text):
     return ''.join(char for char in unicodedata.normalize('NFKD', text) if not unicodedata.combining(char))
 
 
+def load_dataset(filename):
+    with (DATA_DIR / filename).open(encoding='utf-8-sig', newline='') as source:
+        return [(row['TEXT'].strip(), int(row['GENERAL TAG']))
+                for row in csv.DictReader(source, delimiter='\t')
+                if row['TEXT'].strip() and row['GENERAL TAG'] in ('0', '1')]
+
+
+TEST_DATASET = load_dataset('v2_test_anonymized.tsv')
+test_texts = {normalize_text(text).strip() for text, _ in TEST_DATASET}
+TRAIN_EXAMPLES = [(text, label) for text, label in load_dataset('v2_training_anonymized.tsv')
+                  if normalize_text(text).strip() not in test_texts]
+# Lista zawiera też słowa zależne od kontekstu: dopasowujemy całe wyrazy,
+# a decyzja o średnim wyniku pozostaje do weryfikacji administratora.
+# Niektóre hasła z listy są zwykłymi słowami w opisie produktu.
+NON_PROFANE_WORDS = {'dmuchac', 'duperele', 'jajco', 'jajeczko', 'jajko', 'jajo'}
+PROFANITIES = [normalize_text(line.strip()) for line in
+               (DATA_DIR / 'profanity_pl.txt').read_text(encoding='utf-8-sig').splitlines()
+               if line.strip() and normalize_text(line.strip()) not in NON_PROFANE_WORDS]
+PROFANITY_PATTERN = re.compile(r'(?<!\w)(?:' + '|'.join(
+    re.escape(word).replace(r'\ ', r'\s+') for word in sorted(PROFANITIES, key=len, reverse=True)
+) + r')(?!\w)')
+# Typowe odmiany, których mała lista słownikowa nie obejmuje.
+PROFANITY_FORMS = re.compile(r'\b(?:kurw\w*|chuj\w*|huj\w*|gown\w*|jeb\w*|\w*pierdol\w*|\w*jeba\w*|skurwysyn\w*)\b')
 vectorizer = TfidfVectorizer(preprocessor=normalize_text, ngram_range=(1, 2), sublinear_tf=True)
-features = vectorizer.fit_transform([text for text, _ in EXAMPLES])
-model = LogisticRegression(C=10, class_weight='balanced', random_state=42).fit(features, [label for _, label in EXAMPLES])
+training = TRAIN_EXAMPLES + EXAMPLES
+features = vectorizer.fit_transform([text for text, _ in training])
+model = LogisticRegression(C=10, class_weight='balanced', random_state=42, max_iter=1000).fit(
+    features, [label for _, label in training])
+precedent_features = vectorizer.transform([text for text, _ in EXAMPLES])
 
 
 def analyze(text):
-    targeted_insult = bool(TARGETED_INSULT.search(normalize_text(text)))
+    normalized = normalize_text(text)
+    targeted_insult = bool(TARGETED_INSULT.search(normalized))
+    profanity_match = PROFANITY_PATTERN.search(normalized) or PROFANITY_FORMS.search(normalized)
     # Usunięcie nazw grup ogranicza ich bezpośredni wpływ na wynik.
     text = IDENTITY_PATTERN.sub(' ', text)
     vector = vectorizer.transform([text])
@@ -114,14 +145,14 @@ def analyze(text):
     words = sorted(({'word': vocabulary[i], 'weight': round(float(value), 4)}
                     for i, value in zip(contributions.col, contributions.data)),
                    key=lambda item: abs(item['weight']), reverse=True)[:8]
-    similarities = cosine_similarity(vector, features)[0]
+    similarities = cosine_similarity(vector, precedent_features)[0]
     precedents = [{'text': EXAMPLES[i][0], 'toxic': bool(EXAMPLES[i][1]),
                    'similarity': round(float(similarities[i]), 3)}
                   for i in similarities.argsort()[::-1][:3] if similarities[i] > 0]
-    return {'toxic': targeted_insult or probability >= THRESHOLD if probability is not None else None,
+    return {'toxic': True if targeted_insult or profanity_match else (probability >= THRESHOLD if probability is not None else None),
             'score': round(probability, 4) if probability is not None else None,
             'threshold': THRESHOLD, 'words': words, 'precedents': precedents,
-            'targeted_insult': targeted_insult,
+            'targeted_insult': targeted_insult, 'profanity_detected': bool(profanity_match),
             'reason': 'no_features' if probability is None else None}
 
 
@@ -151,7 +182,12 @@ def fairness():
 
 @app.get('/metrics')
 def metrics():
-    results = [(label, analyze(text)['score']) for text, label in TEST_EXAMPLES]
+    texts = [IDENTITY_PATTERN.sub(' ', text) for text, _ in TEST_DATASET]
+    vectors = vectorizer.transform(texts)
+    probabilities = model.predict_proba(vectors)[:, 1]
+    results = []
+    for (text, label), vector, probability in zip(TEST_DATASET, vectors, probabilities):
+        results.append((label, float(probability) if vector.nnz else None))
     evaluated = [(label, score) for label, score in results if score is not None]
     labels = [label for label, _ in evaluated]
     scores = [score for _, score in evaluated]
@@ -164,8 +200,11 @@ def metrics():
                    evaluated=len(evaluated), total=len(results),
                    unscored=len(results) - len(evaluated), confusion_matrix=matrix,
                    pearson_label_score=correlation, classification_threshold=THRESHOLD,
-                   dataset='synthetic_holdout',
-                   limitation='Mały, syntetyczny zbiór testowy: wynik jest tylko demonstracją.')
+                   precision=float(precision_score(labels, predictions, zero_division=0)),
+                   recall=float(recall_score(labels, predictions, zero_division=0)),
+                   f1=float(f1_score(labels, predictions, zero_division=0)),
+                   dataset='polish_cyberbullying_test',
+                   limitation='Dane z Twittera; wyniki nie potwierdzają skuteczności dla opinii sklepowych.')
 
 
 @app.get('/health')

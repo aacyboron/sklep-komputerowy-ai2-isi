@@ -1,5 +1,5 @@
 import unittest
-from app import app, analyze, EXAMPLES, TEST_EXAMPLES
+from app import app, analyze, EXAMPLES, TEST_EXAMPLES, TRAIN_EXAMPLES, TEST_DATASET, normalize_text
 
 
 class ModerationTest(unittest.TestCase):
@@ -27,12 +27,14 @@ class ModerationTest(unittest.TestCase):
         self.assertTrue(set(t for t, _ in EXAMPLES).isdisjoint(t for t, _ in TEST_EXAMPLES))
         result = self.client.get('/metrics')
         self.assertEqual(result.status_code, 200)
-        self.assertEqual(result.json['dataset'], 'synthetic_holdout')
-        self.assertEqual(result.json['total'], len(TEST_EXAMPLES))
+        self.assertEqual(result.json['dataset'], 'polish_cyberbullying_test')
+        self.assertEqual(result.json['total'], len(TEST_DATASET))
         self.assertGreaterEqual(result.json['accuracy'], 0)
         self.assertLessEqual(result.json['accuracy'], 1)
         self.assertEqual(sum(map(sum, result.json['confusion_matrix'])), result.json['evaluated'])
-        self.assertEqual(result.json['evaluated'] + result.json['unscored'], len(TEST_EXAMPLES))
+        self.assertEqual(result.json['evaluated'] + result.json['unscored'], len(TEST_DATASET))
+        self.assertTrue({normalize_text(t).strip() for t, _ in TRAIN_EXAMPLES}.isdisjoint(
+            normalize_text(t).strip() for t, _ in TEST_DATASET))
 
     def test_new_vocabulary_and_unknown_text(self):
         positive = analyze('super myszka')
@@ -61,6 +63,17 @@ class ModerationTest(unittest.TestCase):
             self.assertTrue(analyze(text)['toxic'], text)
         for text in ['Bardzo slaby produkt, nie polecam', 'Myszka przestala dzialac po miesiacu']:
             self.assertFalse(analyze(text)['toxic'], text)
+
+    def test_profanity_is_reported_without_forcing_score(self):
+        for text in ['kurwa', 'KURWA!', 'gowniana', 'xxx kurwa xxx']:
+            with self.subTest(text=text):
+                result = analyze(text)
+                self.assertTrue(result['profanity_detected'])
+                self.assertTrue(result['toxic'])
+        result = analyze('xyzzy kurwa')
+        self.assertTrue(result['profanity_detected'])
+        self.assertFalse(analyze('Produkt działa dobrze')['profanity_detected'])
+        self.assertFalse(analyze('jajko')['profanity_detected'])
 
     def test_invalid_requests(self):
         self.assertEqual(self.client.post('/analyze', json={'text': ''}).status_code, 422)

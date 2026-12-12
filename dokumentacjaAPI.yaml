@@ -7,6 +7,25 @@ info:
 servers:
   - url: /api
 paths:
+  /page-views:
+    post:
+      summary: Zapisz pierwsze wyświetlenie strony w sesji
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [visit_id]
+              properties:
+                visit_id: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Wyświetlenie zapisane lub już wcześniej zarejestrowane
+        '422':
+          description: Nieprawidłowy identyfikator
+        '429':
+          description: Zbyt wiele żądań
   /register:
     post:
       summary: Samodzielna rejestracja użytkownika
@@ -70,7 +89,7 @@ paths:
   /totp/setup:
     post:
       summary: Rozpocznij konfigurację TOTP
-      description: Wymaga hasła. Klucz konfiguracyjny jest zwracany poza trybem lokalnym. Lokalnie działa symulacja.
+      description: Wymaga hasła. Klucz należy dodać do Google Authenticator; jest aktywowany dopiero po potwierdzeniu poprawnego kodu.
       tags: [TOTP]
       security: [{ bearerAuth: [] }]
       requestBody:
@@ -93,9 +112,8 @@ paths:
                   data:
                     type: object
                     properties:
-                      secret: { type: string, nullable: true, description: Klucz do ręcznej konfiguracji }
-                      otpauth_uri: { type: string, nullable: true, description: URI do aplikacji uwierzytelniającej }
-                      simulation: { type: boolean }
+                      secret: { type: string, description: Klucz do ręcznej konfiguracji }
+                      otpauth_uri: { type: string, description: URI do aplikacji uwierzytelniającej }
                       expires_in: { type: integer, example: 600 }
         '401': { description: Brak tokenu }
         '409': { description: TOTP już włączone }
@@ -103,7 +121,7 @@ paths:
   /totp/confirm:
     post:
       summary: Potwierdź i włącz TOTP
-      description: Po włączeniu należy zalogować się ponownie. Lokalnie można użyć dowolnych sześciu cyfr.
+      description: Wymagany jest prawidłowy kod TOTP. Po włączeniu należy zalogować się ponownie.
       tags: [TOTP]
       security: [{ bearerAuth: [] }]
       requestBody:
@@ -398,6 +416,33 @@ paths:
         '403': { description: Brak uprawnień administratora }
         '404': { description: Kategoria nie istnieje }
         '422': { description: Nieprawidłowy atrybut }
+  /me/penalties:
+    get:
+      summary: Historia kar za wersje własnych komentarzy
+      description: Kwoty ustala administrator dla wyników do 0.35, powyżej 0.35 i poniżej 0.70 oraz od 0.70. Brak wyniku nie powoduje naliczenia. Historia pozostaje po usunięciu opinii.
+      tags: [Komentarze]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Lista ocen i łączna naliczona kwota
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { type: object } }
+                  total: { type: number }
+        '401': { description: Brak logowania }
+  /me/comments/{comment}:
+    delete:
+      summary: Usuń własną opinię, także o produkcie w archiwum
+      tags: [Komentarze]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: comment, in: path, required: true, schema: { type: integer } }
+      responses:
+        '204': { description: Opinia usunięta; historia kar pozostaje }
+        '404': { description: Nie znaleziono własnej opinii }
   /me/comments:
     get:
       summary: Lista własnych komentarzy
@@ -423,7 +468,7 @@ paths:
         '403': { description: Brak uprawnień administratora }
   /login:
     post:
-      summary: Zaloguj się i pobierz token JWT
+      summary: Pierwszy etap logowania
       tags: [Uwierzytelnianie]
       requestBody:
         required: true
@@ -435,12 +480,29 @@ paths:
               properties:
                 email: { type: string, format: email }
                 password: { type: string, format: password }
-                totp_code: { type: string, pattern: '^[0-9]{6}$', description: 'Kod wymagany po włączeniu TOTP; lokalnie symulacja - dowolne 6 cyfr' }
       responses:
-        '200': { description: Token dostępu i czas ważności w sekundach }
+        '200': { description: Token dostępu albo requires_totp i challenge ważne 5 minut }
         '401': { description: Nieprawidłowy e-mail lub hasło }
         '403': { description: Konto zablokowane }
         '422': { description: Nieprawidłowe dane }
+        '429': { description: Zbyt wiele prób }
+  /login/totp:
+    post:
+      summary: Drugi etap logowania z kodem Google Authenticator
+      tags: [TOTP, Uwierzytelnianie]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challenge, code]
+              properties:
+                challenge: { type: string, description: Jednorazowe wyzwanie z pierwszego etapu }
+                code: { type: string, pattern: '^[0-9]{6}$' }
+      responses:
+        '200': { description: Token dostępu JWT }
+        '401': { description: Błędny kod albo wygasłe wyzwanie }
         '429': { description: Zbyt wiele prób }
   /me:
     get:
@@ -552,7 +614,7 @@ paths:
         - { name: page, in: query, schema: { type: integer, minimum: 1 } }
         - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 12 } }
       responses:
-        '200': { description: Stronicowana lista zamówień }
+        '200': { description: Stronicowana lista zamówień z polami items_total i total (z dostawą) }
         '401': { description: Brak logowania }
         '422': { description: Nieprawidłowe parametry }
     post:
@@ -589,7 +651,7 @@ paths:
                       product_id: { type: integer, example: 1 }
                       quantity: { type: integer, minimum: 1, maximum: 100, example: 1 }
       responses:
-        '201': { description: Zamówienie złożone }
+        '201': { description: Zamówienie złożone; data zawiera items_total i total (z dostawą) }
         '401': { description: Brak tokenu }
         '422': { description: Nieprawidłowe dane lub brak produktu na stanie }
         '429': { description: Zbyt wiele żądań }
@@ -602,7 +664,7 @@ paths:
       parameters:
         - { name: order, in: path, required: true, schema: { type: integer } }
       responses:
-        '200': { description: Dane zamówienia i jego pozycje }
+        '200': { description: Dane zamówienia i pozycje oraz items_total i total (z dostawą) }
         '401': { description: Brak logowania }
         '404': { description: Zamówienie nie istnieje lub nie jest dostępne }
     patch:
@@ -829,12 +891,12 @@ paths:
       requestBody:
         required: true
         content:
-          multipart/form-data:
+          application/json:
             schema:
               type: object
               required: [image]
               properties:
-                image: { type: string, format: binary }
+                image: { type: string, description: "Obraz jako data URL base64 JPEG, PNG lub WebP (do 4 MB)" }
       responses:
         '200': { description: Zdjęcie zapisane }
         '401': { description: Brak logowania }
@@ -931,6 +993,33 @@ paths:
         '401': { description: Użytkownik niezalogowany }
         '403': { description: Brak uprawnień }
         '404': { description: Produkt lub komentarz nie istnieje }
+  /moderation/penalty-settings:
+    get:
+      summary: Pobierz kwoty kar za komentarze
+      tags: [Moderacja]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Kwoty kar dla trzech poziomów toksyczności }
+        '403': { description: Wymagane konto administratora }
+    put:
+      summary: Zmień kwoty kar za przyszłe oceny
+      tags: [Moderacja]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [low, medium, high]
+              properties:
+                low: { type: number, minimum: 0, maximum: 99999999.99 }
+                medium: { type: number, minimum: 0, maximum: 99999999.99 }
+                high: { type: number, minimum: 0, maximum: 99999999.99 }
+      responses:
+        '200': { description: Kwoty zapisane }
+        '403': { description: Wymagane konto administratora }
+        '422': { description: Nieprawidłowa kwota }
   /moderation/audits:
     get:
       summary: Historia decyzji moderatorów

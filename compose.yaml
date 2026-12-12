@@ -19,7 +19,7 @@ services:
       target: production
     restart: unless-stopped
     env_file:
-      - ./laravel/.env
+      - ./backend/.env
     environment:
       MODERATION_URL: http://moderacja:5005
     volumes:
@@ -30,6 +30,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 2m
     depends_on:
       postgres:
         condition: service_healthy
